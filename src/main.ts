@@ -15,6 +15,14 @@ const view = new View3D(document.querySelector<HTMLElement>('#view')!, store);
 const player = new TourPlayer(store, view);
 mountUI(document.querySelector<HTMLElement>('#ui')!, { store, view, player });
 
+// Opening a shared link in a tab that already runs the app only changes the hash.
+addEventListener('hashchange', () => {
+  const link = decodeState(location.hash);
+  if (!link) return;
+  player.stop();
+  store.set({ ...link, layers: { ...base.layers, ...link.layers } });
+});
+
 let last = performance.now();
 function frame(now: number): void {
   // Cap the step so a background tab does not jump ahead when it wakes up.
