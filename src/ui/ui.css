@@ -19,6 +19,7 @@
 :where(#ui) small { font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
 .note { font-size: 13px; color: var(--ink-dim); }
 .error { color: var(--error); }
+.warning { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 14px; }
 .error:empty { display: none; }
 .intro { color: var(--ink-dim); }
 
@@ -89,12 +90,15 @@ input[type='range']:not(.ruler-input)::-moz-range-thumb { width: 8px; height: 22
 .here-text { min-width: 0; }
 .here-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 23px/1.15 var(--serif); }
 .here-subtitle { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.35; color: var(--ink-dim); }
+.here-change { display: flex; flex: none; align-items: center; gap: 4px; min-height: 32px; margin-left: 6px; padding: 0 6px 0 12px; border: 1px solid var(--ink-dim); border-radius: var(--radius); font-size: 14px; white-space: nowrap; }
+.here:hover .here-change, .here[aria-expanded='true'] .here-change { border-color: var(--accent); color: var(--accent); }
 .topbar nav { display: flex; gap: 2px; pointer-events: auto; }
 .nav-button { min-height: 44px; padding: 0 12px; background: none; white-space: nowrap; }
 .nav-button:hover { background: var(--raised); }
 .nav-button[aria-expanded='true'] { background: var(--raised-hover); }
 .nav-button .short { display: none; }
 
+.reset-entry { display: none !important; }
 .more { position: relative; }
 .more-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .more-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: var(--radius); background: none; white-space: nowrap; }
@@ -233,7 +237,7 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 /* ---------------------------------------------------------- bottom left: object and look */
 
 .dock { position: absolute; left: var(--edge); bottom: calc(var(--timebar) + 10px); z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 2 * var(--edge)); max-height: calc(100% - var(--timebar) - 90px); }
-.info { display: flex; flex-direction: column; min-height: 0; max-width: 100%; border-radius: var(--radius); background: rgb(11 15 25 / 72%); pointer-events: auto; }
+.info { display: flex; flex-direction: column; min-height: 0; max-width: 100%; border-radius: var(--radius); background: rgb(11 15 25 / 92%); pointer-events: auto; }
 .info.expanded { width: 340px; background: var(--panel); outline: 1px solid var(--line); }
 .info-head { display: flex; align-items: center; }
 .info-toggle { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 5px 4px 5px 12px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
@@ -251,7 +255,12 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 .facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .info-actions { display: flex; gap: 8px; margin-top: 12px; }
 
-.look-strip { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px; border-radius: var(--radius); background: rgb(11 15 25 / 72%); pointer-events: auto; }
+.horizon-notice { display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 6px 6px 6px 14px; border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--panel); pointer-events: auto; }
+.horizon-notice .button { flex: none; }
+/* The bar would cover the compass points it leads to, and the card is about one body, not three skies. */
+[data-layout='columns'] .dock :is(.info, .look-strip) { display: none; }
+
+.look-strip { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px; border-radius: var(--radius); background: rgb(11 15 25 / 92%); pointer-events: auto; }
 .compass { display: flex; flex: none; gap: 2px; }
 .look-button { flex: none; min-width: var(--tap); padding: 0 9px; white-space: nowrap; font-size: 14px; }
 .look-strip .zoom { grid-template-columns: auto 130px 172px; margin: 0 8px; }
@@ -260,10 +269,16 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 
 /* ------------------------------------------------------------------------------- panes */
 
-.pane-title { position: absolute; transform: translateX(-50%); min-height: var(--tap); padding: 0 12px; overflow: hidden; text-overflow: ellipsis; border: 0; border-bottom: 2px solid transparent; background: none; white-space: nowrap; font: 400 18px/1.2 var(--serif); text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: auto; }
+.pane-title { position: absolute; width: max-content; transform: translateX(-50%); min-height: var(--tap); padding: 0 12px; overflow: hidden; text-overflow: ellipsis; border: 0; border-bottom: 2px solid transparent; background: none; white-space: nowrap; font: 400 18px/1.2 var(--serif); text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: auto; }
+[data-layout='inset'] .pane-title { font-size: 16px; line-height: 1.15; white-space: normal; }
+/* Above a picture too small to hold it. */
+.pane-title.above { transform: translate(-50%, -100%); }
 .pane-title:hover { border-bottom-color: var(--ink-dim); }
 .pane-title[aria-pressed='true'] { color: var(--ink); border-bottom-color: var(--accent); }
 [data-layout='single'] #ui .pane-title { border-bottom: 0; color: var(--ink); pointer-events: none; }
+
+/* Three skies to compare need their horizon, so they end above the time bar. A tour makes its own room. */
+:root:not(.tour-running)[data-layout='columns'] #view { bottom: var(--timebar); }
 
 /* ---------------------------------------------------------------------------- time bar */
 
@@ -273,7 +288,10 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 .play { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .play:hover { background: #ffe0a3; }
 .play .icon { stroke-width: 2.4; }
-.speed-group { display: flex; align-items: center; margin-right: auto; }
+.speed-group { display: flex; align-items: center; }
+.whole-days:empty { display: none; }
+.whole-days { margin: 0; font-size: 13px; color: var(--accent); }
+.clock { margin-left: auto; }
 .speed { width: 178px; border-color: transparent; background: none; text-align: center; text-align-last: center; cursor: pointer; }
 .speed:hover { background: var(--raised); }
 .clock { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
@@ -378,7 +396,9 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
   .topbar { gap: 4px; padding: 6px 4px 20px var(--edge); }
   .here { flex: 1; gap: 4px; padding: 0 4px; margin-left: -4px; }
   .here-title { font-size: 19px; }
-  .here > .icon { display: none; }
+  .here-change { min-height: 36px; margin: 0; padding: 0 5px; }
+  .here-change-text, .reset { display: none; }
+  .reset-entry { display: flex !important; }
   .topbar nav { gap: 0; }
   .nav-button { flex-direction: column; gap: 1px; min-width: 46px; min-height: 48px; padding: 0 2px; font-size: 11.5px; line-height: 1.2; }
 
@@ -389,16 +409,17 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
   .look-strip { overflow-x: auto; scrollbar-width: none; }
   [data-layout='inset'] .look-strip { display: none; }
   [data-layout='inset'] .info:not(.expanded) .info-summary { display: none; }
-  /* Every bit of the lowest of three stacked views is needed. */
-  [data-layout='columns'] .dock { display: none; }
   .pane-title { padding: 0 4px; font-size: 16px; white-space: normal; }
-  [data-layout='inset'] .pane-title { min-height: 28px; font-size: 14px; }
+  [data-layout='inset'] .pane-title { min-height: 28px; padding: 0; font-size: 14px; }
+  .horizon-notice { font-size: 14px; }
 
   .timebar { padding: 6px var(--edge) max(4px, env(safe-area-inset-bottom)); }
   .time-row { gap: 6px; }
-  .transport .icon-button, .speed-group .icon-button, .now { display: none; }
+  .transport .icon-button, .speed-group .icon-button, .timebar:not(.expanded) .zone-name { display: none; }
+  .time-row { flex-wrap: wrap; }
+  .whole-days { order: -1; width: 100%; text-align: center; }
   .play { width: 44px; height: 44px; }
-  .speed { width: 122px; padding: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; text-align: left; text-align-last: left; }
+  .speed { width: 76px; padding: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; text-align: center; }
   .clock { flex: none; gap: 7px; padding: 0; }
   .clock > .icon { display: none; }
   .clock-time { min-width: 0; font-size: 24px; }
@@ -408,9 +429,7 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
   .rulers { flex-direction: column; gap: 6px; margin-top: 4px; }
   .rulers .ruler { flex: none; height: 44px; }
   .timebar:not(.expanded) .ruler-year { display: none; }
-  .timebar.expanded .time-row { flex-wrap: wrap; }
-  .timebar.expanded :is(.transport .icon-button, .speed-group .icon-button, .now) { display: inline-flex; }
-  .timebar.expanded .speed { text-align: center; text-align-last: center; }
+  .timebar.expanded :is(.transport .icon-button, .speed-group .icon-button) { display: inline-flex; }
   .timebar.expanded .clock { order: -1; width: 100%; }
   .timebar.expanded .clock > .icon { display: block; margin-left: auto; }
   .time-details .field { flex: 1; }

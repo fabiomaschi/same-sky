@@ -2,6 +2,7 @@ import type { UiContext } from './context';
 import { toggleLayer } from './layers';
 import { flyToTrack } from './look';
 import type { PanelHost } from './panels';
+import { resetView } from './presets';
 import { changeSpeed } from './speed';
 import { goToNow, stepTime } from './timebar';
 import { toggleFullscreen } from './topbar';
@@ -30,6 +31,7 @@ export function bindShortcuts(ctx: UiContext, actions: { panels: PanelHost; open
     m: () => { flyToTrack(ctx, 'moon'); },
     f: toggleFullscreen,
     t: () => { if (!ctx.player.current) actions.panels.toggle('tours'); },
+    home: () => { actions.panels.close(); resetView(ctx); },
     '?': actions.openHelp,
     escape: () => { actions.panels.close(); actions.dismissWelcome(); },
   };

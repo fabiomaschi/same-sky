@@ -14,7 +14,7 @@ function remember(): void {
 }
 
 /** Null when the visitor has been here before or follows a link to a particular view. */
-export function createWelcome(openTours: () => void): { el: HTMLElement; dismiss(): void } | null {
+export function createWelcome(go: { toCity(): void; toTours(): void }): { el: HTMLElement; dismiss(): void } | null {
   if (seenBefore() || location.hash.startsWith('#s=')) return null;
   const id = uniqueId('welcome');
   const dismiss = (): void => { remember(); el.remove(); };
@@ -24,7 +24,8 @@ export function createWelcome(openTours: () => void): { el: HTMLElement; dismiss
     h('h2', { id }, {}, S.welcome.title),
     h('p', {}, {}, S.welcome.text),
     h('div', { class: 'welcome-actions' }, {},
-      h('button', { type: 'button', class: 'button primary' }, { click: dismiss }, S.welcome.explore),
-      h('button', { type: 'button', class: 'button' }, { click: () => { dismiss(); openTours(); } }, S.welcome.tour)));
+      h('button', { type: 'button', class: 'button primary' }, { click: () => { dismiss(); go.toCity(); } }, S.welcome.city),
+      h('button', { type: 'button', class: 'button' }, { click: () => { dismiss(); go.toTours(); } }, S.welcome.tour),
+      h('button', { type: 'button', class: 'button' }, { click: dismiss }, S.welcome.explore)));
   return { el, dismiss };
 }

@@ -5,6 +5,7 @@ import { createSchedule, type UiContext } from './context';
 import { h, setAttr } from './dom';
 import { createEventsPanel } from './events';
 import { createHelp } from './help';
+import { createHorizonNotice } from './horizon-notice';
 import { createInfoCard } from './info';
 import { createLayersPanel } from './layers';
 import { createLookStrip } from './look';
@@ -20,8 +21,8 @@ import { createViewpointPanel } from './viewpoint';
 import { createWelcome } from './welcome';
 
 const TOAST_MS = 4500;
-/** Phones and tablets: an open panel covers the middle of the picture. */
-const smallScreen = matchMedia('(max-width: 1240px)');
+/** Up to the size of a laptop, an open panel covers part of what one has just asked to see. */
+const smallScreen = matchMedia('(max-width: 1500px)');
 
 function createToast(): { el: HTMLElement; show(message: string): void } {
   const el = h('p', { class: 'toast', role: 'status' });
@@ -43,16 +44,22 @@ export function mountUI(root: HTMLElement, deps: { store: Store; view: View3D; p
   const ctx: UiContext = { ...deps, ...createSchedule(store), toast: toast.show };
 
   /** Get the panel out of the way once a choice is made. */
-  const closeIfSmall = (): void => { if (smallScreen.matches) panels.close(); };
+  const closeIfCovering = (): void => {
+    if (smallScreen.matches || store.get().layout !== 'single') panels.close();
+  };
+  const viewpoint = createViewpointPanel(ctx, closeIfCovering);
   const panels = new PanelHost(ctx, {
-    viewpoint: createViewpointPanel(ctx, closeIfSmall),
+    viewpoint,
     tours: createTourMenu(ctx),
-    events: createEventsPanel(ctx, closeIfSmall),
+    events: createEventsPanel(ctx, closeIfCovering),
     stars: createStarPanel(ctx, () => { panels.close(); }),
     layers: createLayersPanel(ctx),
   });
   const help = createHelp();
-  const welcome = createWelcome(() => { panels.open('tours'); });
+  const welcome = createWelcome({
+    toCity: () => { panels.open('viewpoint'); viewpoint.findCity(); },
+    toTours: () => { panels.open('tours'); },
+  });
 
   const timeBar = createTimeBar(ctx);
   new ResizeObserver(() => {
@@ -63,7 +70,7 @@ export function mountUI(root: HTMLElement, deps: { store: Store; view: View3D; p
     createPaneTitles(ctx),
     createTopBar(ctx, panels, help.open),
     panels.el,
-    h('div', { class: 'dock' }, {}, createInfoCard(ctx), createLookStrip(ctx)),
+    h('div', { class: 'dock' }, {}, createHorizonNotice(ctx), createInfoCard(ctx), createLookStrip(ctx)),
     timeBar,
     ...(welcome ? [welcome.el] : []),
     toast.el, help.el);

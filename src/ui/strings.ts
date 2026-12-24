@@ -11,7 +11,9 @@ export const S = {
 
   nav: {
     label: 'Main',
-    viewpoint: 'Where am I?',
+    viewpoint: 'Change place',
+    reset: 'Reset view',
+    resetHint: 'Back to the start: the Earth from space, right now, in one view at true size',
     tours: 'Tours',
     events: 'Events',
     stars: 'Who sees which stars?',
@@ -45,7 +47,10 @@ export const S = {
       'Real time', '1 minute per second', '10 minutes per second', '1 hour per second',
       '6 hours per second', '1 day per second', '1 week per second', '1 month per second',
     ],
+    speedsShort: ['Real time', '1 min/s', '10 min/s', '1 h/s', '6 h/s', '1 day/s', '1 week/s', '1 month/s'],
     perSecond: (amount: string) => `${amount} per second`,
+    wholeDays: 'Whole days, same hour',
+    wholeDaysHint: 'At this speed, day and night would flash by. Time moves in whole days instead, which is easier on the eyes.',
     now: 'Now',
     nowHint: 'Go back to this very moment, in real time',
     edit: 'Set date and time',
@@ -72,7 +77,7 @@ export const S = {
   },
 
   view: {
-    title: 'Where am I?',
+    title: 'Change place',
     tabs: { earth: 'On Earth', moon: 'On the Moon', space: 'In space', galaxy: 'Milky Way' },
     search: 'Find a city',
     searchPlaceholder: 'Zurich, Quito, Sydney…',
@@ -93,6 +98,7 @@ export const S = {
     myLocation: 'My location',
     moonIntro: 'Stand on the Moon and look back. The Earth hangs almost still in the sky, and shows phases too.',
     earthVisible: 'Earth in the sky',
+    earthSometimes: 'Earth slowly rises and sets here',
     earthHidden: 'Earth never rises here',
     presets: 'The big picture',
     earthMoon: 'Earth and Moon together',
@@ -113,6 +119,7 @@ export const S = {
     },
     layoutsShort: { single: 'One', inset: 'Moon inset', columns: 'Three' },
     moonFrom: (place: string) => `The Moon from ${place}`,
+    enlarged: (times: string) => `The Earth and the Moon, drawn ${times} times larger`,
     galaxyTitle: 'The Milky Way',
     galaxySubtitle: 'Seen from outside',
     freeTitle: 'Free flight',
@@ -132,6 +139,10 @@ export const S = {
     north: 'Look north', east: 'Look east', south: 'Look south', west: 'Look west', up: 'Look straight up',
     upShort: 'Up',
     follow: (body: string) => `Follow ${body}`,
+    isDown: (body: string) => `${body[0]!.toUpperCase()}${body.slice(1)} is below the horizon here.`,
+    rises: (when: string) => `It rises on ${when}.`,
+    staysDown: 'It will not rise any time soon.',
+    goToRise: 'Go to when it is up',
     zoom: 'Zoom',
     zoomLevels: { eye: 'Naked eye', binoculars: 'Binoculars', telescope: 'Telescope' },
     zoomValue: (level: string, angle: string) => `${level}, ${angle} wide`,
@@ -171,6 +182,9 @@ export const S = {
     from: (date: string) => `What happens after ${date}. Choose one to go there.`,
     moon: 'Moon phases',
     eclipses: 'Eclipses',
+    sunWarning:
+      'Never look at the Sun without certified eclipse glasses, and never through binoculars, a telescope or a '
+      + 'camera, not even with the glasses on.',
     seasons: 'Seasons',
     newMoon: 'New moon', firstQuarter: 'First quarter', fullMoon: 'Full moon', lastQuarter: 'Last quarter',
     solar: { total: 'Total eclipse of the Sun', annular: 'Ring eclipse of the Sun', partial: 'Partial eclipse of the Sun', penumbral: 'Eclipse of the Sun' },
@@ -281,6 +295,7 @@ export const S = {
       ['T', 'Tours'],
       ['F', 'Full screen'],
       ['?', 'This help'],
+      ['Home', 'Reset the view'],
       ['Esc', 'Close a panel'],
     ],
     honest: 'What is real',
@@ -291,7 +306,8 @@ export const S = {
 
   welcome: {
     title: 'Look up',
-    text: 'This is the real sky, at any moment and from anywhere. Drag to look around, scroll to zoom, and change the time below.',
+    text: 'This is the real sky, at any moment and from anywhere. Drag to look around, scroll or pinch to zoom, and change the time below.',
+    city: 'Go to my city',
     explore: 'Explore freely',
     tour: 'Take a guided tour',
   },

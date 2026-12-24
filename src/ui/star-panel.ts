@@ -6,7 +6,7 @@ import { h, s, setAttr, setPressed, setText, uniqueId } from './dom';
 import { formatLatitude, formatPercent } from './format';
 import { earthObserver } from './observer';
 import type { Panel } from './panels';
-import { comparePanes, eveningTime, type CompareDirection, type Evening } from './presets';
+import { comparePanes, eveningTime, type CompareDirection, type Evening, withoutEnlargement } from './presets';
 import { S } from './strings';
 
 const STARS = [
@@ -165,7 +165,7 @@ function compareSection(ctx: UiContext, onGo: () => void): HTMLElement {
   let direction: CompareDirection = 'south';
   const show = (): void => {
     ctx.store.set({
-      layout: 'columns', panes: comparePanes(direction), activePane: 0, playing: false,
+      ...withoutEnlargement(ctx.store.get()), layout: 'columns', panes: comparePanes(direction), activePane: 0, playing: false,
       timeMs: eveningTime(evening.value as Evening, ctx.store.get().timeMs),
     });
   };

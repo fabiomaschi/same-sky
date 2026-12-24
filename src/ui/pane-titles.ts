@@ -3,6 +3,8 @@ import { paneRects } from '../render';
 import type { UiContext } from './context';
 import { paneTitle } from './describe';
 import { h, setAttr, setPressed, setText } from './dom';
+import { formatNumber } from './format';
+import { LOW_INSET_PX } from './presets';
 import { S } from './strings';
 
 const MARGIN_PX = 8;
@@ -33,15 +35,18 @@ export function createPaneTitles(ctx: UiContext): HTMLElement {
       const rect = rects[i], pane = state.panes[i];
       // A view that fills the window is already named at the top left, unless a tour gave it a title.
       const fillsWindow = state.layout === 'single' || (state.layout === 'inset' && i === 0);
-      button.hidden = !rect || !pane || (fillsWindow && !pane.title);
+      const enlarged = state.layout === 'inset' && i === 0 && state.bodyScale > 1 && !ctx.player.current;
+      button.hidden = !rect || !pane || (fillsWindow && !pane.title && !enlarged);
       if (!rect || !pane || button.hidden) return;
       const active = i === state.activePane;
-      const title = paneTitle(pane);
+      const title = enlarged ? S.view.enlarged(formatNumber(state.bodyScale)) : paneTitle(pane);
+      const above = state.layout === 'inset' && i === 1 && rect.height < LOW_INSET_PX;
+      button.classList.toggle('above', above);
       setText(button, title);
       setPressed(button, active);
       setAttr(button, 'aria-label', active ? S.view.paneActive(title) : S.view.paneActivate(title));
       Object.assign(button.style, {
-        top: `${Math.round(Math.max(clearTop, offsetTop + rect.y + MARGIN_PX))}px`,
+        top: `${Math.round(above ? offsetTop + rect.y : Math.max(clearTop, offsetTop + rect.y + MARGIN_PX))}px`,
         left: `${Math.round(offsetLeft + rect.x + rect.width / 2)}px`,
         maxWidth: `${Math.round(rect.width - 2 * MARGIN_PX)}px`,
       });
@@ -50,7 +55,8 @@ export function createPaneTitles(ctx: UiContext): HTMLElement {
 
   let previous: Readonly<SimState> | null = null;
   ctx.onChange((state) => {
-    if (previous && previous.layout === state.layout && previous.panes === state.panes && previous.activePane === state.activePane) return;
+    if (previous && previous.layout === state.layout && previous.panes === state.panes
+      && previous.activePane === state.activePane && previous.bodyScale === state.bodyScale) return;
     previous = state;
     place(state);
   });

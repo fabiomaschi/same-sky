@@ -1,8 +1,10 @@
 /** Ready-made viewpoints and arrangements of views. */
 import { skyPosition } from '../astro';
-import type { BodyId, Layers, Layout, OrbitView, Pane, SimState, SurfaceView, Viewpoint } from '../core/types';
-import { AU_KM } from '../core/vec';
+import { defaultState } from '../core/store';
+import type { BodyId, Layout, OrbitView, Pane, SimState, SurfaceView, Viewpoint } from '../core/types';
+import { angleBetweenDeg, AU_KM, DEG, latLonToBody } from '../core/vec';
 import type { MoonSite } from '../data';
+import { paneRects } from '../render';
 import type { UiContext } from './context';
 import { activeView, earthObserver } from './observer';
 import { S } from './strings';
@@ -15,18 +17,24 @@ export interface Spot { name: string; latDeg: number; lonDeg: number }
 
 /**
  * Stand in a city and look towards the equator, where the Sun, the Moon and the planets pass. The
- * zoom is kept when moving between cities, except through a telescope.
+ * horizon stays visible above the buttons. The zoom is kept when moving between cities, except through a telescope.
  */
 export function standAt(spot: Spot, from?: Viewpoint): SurfaceView {
   const fovDeg = from?.kind === 'surface' && from.fovDeg >= 30 ? from.fovDeg : EYE_FOV;
   return {
     kind: 'surface', body: 'earth', placeName: spot.name, latDeg: spot.latDeg, lonDeg: spot.lonDeg,
-    lookAzDeg: spot.latDeg >= 0 ? 180 : 0, lookAltDeg: 25, fovDeg,
+    lookAzDeg: spot.latDeg >= 0 ? 180 : 0, lookAltDeg: 20, fovDeg,
   };
 }
 
-export const earthRisesAt = (site: MoonSite, timeMs: number): boolean =>
-  skyPosition('earth', { body: 'moon', ...site }, timeMs).altDeg > 0;
+/** The Moon always turns the same side to us, but rocks a little ("libration"), by about this much. */
+const LIBRATION_DEG = 8;
+
+/** Whether the Earth stands in the sky of a place on the Moon. At the edge of the near side it comes and goes. */
+export function earthFromMoonSite({ latDeg, lonDeg }: Pick<MoonSite, 'latDeg' | 'lonDeg'>): 'always' | 'sometimes' | 'never' {
+  const fromMiddle = angleBetweenDeg(latLonToBody(latDeg, lonDeg), latLonToBody(0, 0));
+  return fromMiddle < 90 - LIBRATION_DEG ? 'always' : fromMiddle > 90 + LIBRATION_DEG ? 'never' : 'sometimes';
+}
 
 export function standOnMoon(site: MoonSite, timeMs: number): SurfaceView {
   const view: SurfaceView = {
@@ -71,10 +79,10 @@ export const COMPARE_PLACES: readonly [Spot, Spot, Spot] = [
 ];
 
 export type CompareDirection = 'north' | 'south' | 'up';
-/** Low enough for the horizon to show above the time bar: it is what hides the other stars. */
+/** Low enough for the horizon to show: it is what hides the other stars. */
 const DIRECTIONS: Record<CompareDirection, { lookAzDeg: number; lookAltDeg: number }> = {
-  north: { lookAzDeg: 0, lookAltDeg: 29 },
-  south: { lookAzDeg: 180, lookAltDeg: 29 },
+  north: { lookAzDeg: 0, lookAltDeg: 33 },
+  south: { lookAzDeg: 180, lookAltDeg: 33 },
   up: { lookAzDeg: 0, lookAltDeg: 90 },
 };
 
@@ -100,12 +108,38 @@ export function eveningTime(evening: Evening, timeMs: number): number {
 
 const DEFAULT_SPOT = COMPARE_PLACES[0];
 
+/** At true size the Moon would be a dot here, and its lit half could not be seen. The titles say so. */
+const PHASES_SCALE = 10;
+const FARTHEST_MOON_KM = 406_700;
+/** The bar at the top and the title below it, and the time bar. */
+const TOP_PX = 112, BOTTOM_PX = 124;
+/** Half the drawn Moon and some air. */
+const MOON_PX = 24;
+/** On insets lower than this the title does not fit inside, so it stands above. */
+export const LOW_INSET_PX = 160;
+const TITLE_ABOVE_PX = 48;
+
+/** Looking down on the orbit of the Moon from high enough to keep all of it clear of the inset and the bars. */
+export function phasesView(width: number, height: number): OrbitView {
+  const inset = paneRects('inset', 2, width, height)[1]!;
+  const right = Math.max(0, inset.x - width / 2);
+  const below = Math.max(0, inset.y - (inset.height < LOW_INSET_PX ? TITLE_ABOVE_PX : 0) - height / 2);
+  const roomPx = Math.min(width / 2, height / 2 - TOP_PX, height / 2 - BOTTOM_PX, Math.hypot(right, below)) - MOON_PX;
+  const elevationDeg = 75, fovDeg = 45;
+  // The field of view spans the shorter side of the window.
+  const pixelsPerSlope = Math.min(width, height) / 2 / Math.tan(fovDeg / 2 * DEG);
+  // The near side of the tilted orbit is closer to the camera, hence the second term.
+  const distanceKm = FARTHEST_MOON_KM * (pixelsPerSlope / Math.max(roomPx, 40) + Math.cos(elevationDeg * DEG));
+  return { ...EARTH_AND_MOON, distanceKm, azimuthDeg: 90, elevationDeg, fovDeg };
+}
+
 /** The Moon phase explainer: the real arrangement in space, and what it looks like from the ground. */
-function moonInsetPanes(state: Readonly<SimState>): Pane[] {
-  const observer = earthObserver(state);
+export function moonPhases(state: Readonly<SimState>): Partial<SimState> {
+  const observer = earthObserver(state)
+    ?? state.panes.map(({ view }) => view).find((view) => view.kind === 'surface' && view.body === 'earth') as SurfaceView | undefined;
   const spot: Spot = observer ? { ...observer, name: observer.placeName } : DEFAULT_SPOT;
-  return [
-    { id: 'main', view: { ...EARTH_AND_MOON, azimuthDeg: 90, elevationDeg: 55 } },
+  const panes: Pane[] = [
+    { id: 'main', view: phasesView(innerWidth, innerHeight) },
     {
       id: 'moon', title: S.view.moonFrom(spot.name),
       view: { ...standAt(spot), track: 'moon', fovDeg: 0.9 },
@@ -113,27 +147,27 @@ function moonInsetPanes(state: Readonly<SimState>): Pane[] {
       layers: { atmosphere: false, ground: false, horizonGrid: false, constellationLines: false, starNames: false, bodyLabels: false },
     },
   ];
+  return { layout: 'inset', panes, activePane: 0, bodyScale: PHASES_SCALE };
 }
+
+/** Back to true sizes when leaving the Moon phase explainer, unless the visitor chose a size there. */
+export const withoutEnlargement = ({ layout, bodyScale }: Readonly<SimState>): Partial<SimState> =>
+  (layout === 'inset' && bodyScale === PHASES_SCALE ? { bodyScale: 1 } : {});
 
 export function arrange(layout: Layout, state: Readonly<SimState>): Partial<SimState> {
   if (layout === state.layout) return {};
-  if (layout === 'inset') return { layout, panes: moonInsetPanes(state), activePane: 0 };
+  if (layout === 'inset') return moonPhases(state);
   if (layout === 'columns') {
-    return { layout, panes: comparePanes('south'), activePane: 0, timeMs: eveningTime('today', state.timeMs), playing: false };
+    return { ...withoutEnlargement(state), layout, panes: comparePanes('south'), activePane: 0, timeMs: eveningTime('today', state.timeMs), playing: false };
   }
   // Keep looking through the view that was active, without the title and layers of its old role.
   const kept = state.panes[state.activePane]!;
-  return { layout, panes: [{ id: 'main', view: kept.view }], activePane: 0 };
+  return { ...withoutEnlargement(state), layout, panes: [{ id: 'main', view: kept.view }], activePane: 0 };
 }
 
-/** Go to a moment and a place in one step, in a single view and with time standing still. */
-export function jump(ctx: UiContext, to: { timeMs: number; view: Viewpoint; layers?: Partial<Layers>; selected?: BodyId }): void {
-  const state = ctx.store.get();
-  ctx.store.set({
-    timeMs: to.timeMs, playing: false, rate: 1,
-    layout: 'single', panes: [{ id: 'main', view: activeView(state) }], activePane: 0,
-    layers: { ...state.layers, ...to.layers },
-    selected: to.selected ?? state.selected,
-  });
-  void ctx.view.flyTo(to.view);
+/** Everything as on the first visit: the Earth from space, now, in one view, with the usual layers and true sizes. */
+export function resetView(ctx: UiContext): void {
+  const start = defaultState();
+  ctx.store.set({ ...start, panes: [{ id: 'main', view: activeView(ctx.store.get()) }] });
+  void ctx.view.flyTo(start.panes[0]!.view);
 }

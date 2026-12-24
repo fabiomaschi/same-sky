@@ -54,8 +54,9 @@ export class PanelHost {
     this.openId = id;
     this.heading.textContent = panel.title;
     this.content.replaceChildren(panel.body);
-    this.content.scrollTop = 0;
     this.el.hidden = false;
+    // Only a visible element can be scrolled.
+    this.content.scrollTop = 0;
     this.el.dataset.panel = id;
     this.markTriggers();
     panel.onOpen?.();

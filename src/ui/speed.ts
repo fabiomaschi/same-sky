@@ -20,10 +20,10 @@ export function changeSpeed(rate: number, step: 1 | -1): number {
 }
 
 /** Direction is shown by its own button, so it is not part of the label. */
-export function speedLabel(rate: number): string {
+export function speedLabel(rate: number, short = false): string {
   const abs = Math.abs(rate);
   const index = SPEEDS.findIndex((speed) => speed === abs);
-  if (index >= 0) return S.time.speeds[index]!;
+  if (index >= 0) return (short ? S.time.speedsShort : S.time.speeds)[index]!;
   const units: [number, string][] = [
     [2_629_800, S.units.month], [604_800, S.units.week], [86_400, S.units.day],
     [3600, S.units.hour], [60, S.units.minute], [1, S.units.second],

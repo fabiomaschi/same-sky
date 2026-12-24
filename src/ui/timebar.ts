@@ -1,5 +1,5 @@
 import { nextMoonPhase, skyPosition } from '../astro';
-import { clampTime, MAX_TIME, MIN_TIME } from '../core/store';
+import { clampTime, MAX_TIME, MIN_TIME, stepsWholeDays } from '../core/store';
 import type { UiContext, State } from './context';
 import { formatDate } from './describe';
 import { h, setAttr, setPressed, setText, uniqueId } from './dom';
@@ -12,6 +12,9 @@ import {
   addDays, addMonths, DAY, dayBounds, dayOfYear, daysInYear, fromInputValues, fromWallTime, HOUR, MINUTE,
   offsetLabel, SIDEREAL_DAY, toInputValues, toWallTime, withDayOfYear,
 } from './time';
+
+/** The same width as the phone layout in ui.css: shorter labels, a clock without seconds, no weekday. */
+const phone = matchMedia('(max-width: 700px)');
 
 export type StepUnit = 'hour' | 'day' | 'sidereal' | 'month';
 
@@ -29,13 +32,13 @@ export function goToNow(ctx: UiContext): void {
   ctx.store.set({ timeMs: Date.now(), rate: 1, playing: true });
 }
 
-/** "Zurich time (UTC+1)", or universal time away from the Earth. */
-function zoneLabel(state: State, zone: string): string {
+/** Zurich time, (UTC+1); universal time away from the Earth. */
+function zoneLabel(state: State, zone: string): [name: string, offset: string] {
   const observer = earthObserver(state);
-  if (!observer) return `${S.time.utc} (UTC)`;
+  if (!observer) return [S.time.utc, '(UTC)'];
   const known = nearestPlace(observer.latDeg, observer.lonDeg);
   const name = known.km < 30 ? S.time.zoneOf(known.place.name) : S.time.localZone;
-  return `${name} (${offsetLabel(state.timeMs, zone)})`;
+  return [name, `(${offsetLabel(state.timeMs, zone)})`];
 }
 
 /** Colour of the sky at a given height of the Sun, for the day ruler. */
@@ -104,7 +107,13 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
       const { rate } = store.get();
       if (speed.value !== 'custom') store.set({ rate: Number(speed.value) * (rate < 0 ? -1 : 1), playing: true });
     },
-  }, ...SPEEDS.map((value) => h('option', { value }, {}, speedLabel(value))), custom);
+  }, ...SPEEDS.map((value) => h('option', { value })), custom);
+  const labelSpeeds = (): void => {
+    SPEEDS.forEach((value, i) => { setText(speed.options[i]!, speedLabel(value, phone.matches)); });
+  };
+  labelSpeeds();
+  phone.addEventListener('change', labelSpeeds);
+  const wholeDays = h('p', { class: 'whole-days', role: 'status', title: S.time.wholeDaysHint });
   const speedButton = (step: 1 | -1): HTMLButtonElement => {
     const label = step > 0 ? S.time.faster : S.time.slower;
     return h('button', { type: 'button', class: 'icon-button', 'aria-label': label, title: label }, {
@@ -117,7 +126,8 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
   const detailsId = uniqueId('time');
   const clockTime = h('span', { class: 'clock-time' });
   const clockDate = h('span', { class: 'clock-date' });
-  const clockZone = h('span', { class: 'clock-zone' });
+  const zoneName = h('span', { class: 'zone-name' }), zoneOffset = h('span');
+  const clockZone = h('span', { class: 'clock-zone' }, {}, zoneName, ' ', zoneOffset);
   const clock = h('button', {
     type: 'button', class: 'clock', title: S.time.edit, 'aria-expanded': 'false', 'aria-controls': detailsId,
   }, { click: () => { setExpanded(details.hidden === true); } },
@@ -200,6 +210,7 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
   h('div', { class: 'time-row' }, {},
     h('div', { class: 'transport' }, {}, reverse, play),
     h('div', { class: 'speed-group' }, {}, slower, speed, faster),
+    wholeDays,
     clock, now),
   h('div', { class: 'rulers' }, {}, day.el, year.el));
 
@@ -207,21 +218,24 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
   ctx.onChange((state) => {
     const zone = displayZone(state);
     const { timeMs, rate, playing } = state;
-    const fast = Math.abs(rate) >= 60 || !playing;
+    const seconds = Math.abs(rate) < 60 && playing && !phone.matches;
     setIcon(playIcon, playing ? 'pause' : 'play');
     setAttr(play, 'aria-label', playing ? S.time.pause : S.time.play);
     setAttr(play, 'title', playing ? S.time.pause : S.time.play);
     setPressed(reverse, rate < 0);
 
     const known = SPEEDS.some((value) => value === Math.abs(rate));
-    if (!known) setText(custom, speedLabel(rate));
+    if (!known) setText(custom, speedLabel(rate, phone.matches));
+    setText(wholeDays, playing && stepsWholeDays(state) ? S.time.wholeDays : '');
     const option = known ? String(Math.abs(rate)) : 'custom';
     if (speed.value !== option) speed.value = option;
     slower.disabled = Math.abs(rate) <= SPEEDS[0];
     faster.disabled = Math.abs(rate) >= SPEEDS[SPEEDS.length - 1]!;
 
-    const time = formatDate(timeMs, zone, { hour: '2-digit', minute: '2-digit', ...(!fast && { second: '2-digit' }) });
-    const date = formatDate(timeMs, zone, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const time = formatDate(timeMs, zone, { hour: '2-digit', minute: '2-digit', ...(seconds && { second: '2-digit' }) });
+    const date = formatDate(timeMs, zone, {
+      ...(!phone.matches && { weekday: 'short' }), day: 'numeric', month: 'short', year: 'numeric',
+    });
     setText(clockTime, time);
     setText(clockDate, date);
 
@@ -236,7 +250,9 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
     const zone = displayZone(state);
     const observer = earthObserver(state);
     const { start, end } = dayBoundsCached(state.timeMs, zone);
-    setText(clockZone, zoneLabel(state, zone));
+    const [name, offset] = zoneLabel(state, zone);
+    setText(zoneName, name);
+    setText(zoneOffset, offset);
 
     const dayKey = [start, zone, observer?.latDeg, observer?.lonDeg].join();
     if (dayKey !== drawnDay) {

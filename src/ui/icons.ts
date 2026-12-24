@@ -21,7 +21,7 @@ const PATHS = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7L12 17.7',
   fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   help: 'M9 9a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1M12 17.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
-  check: 'M5 12.5 10 17l9-10',
+  home: 'M4 11.5 12 5l8 6.5M6.5 9.8V19h11V9.8',
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -4,6 +4,7 @@ import { viewSubtitle, viewTitle } from './describe';
 import { h, setAttr, setText, uniqueId } from './dom';
 import { icon, type IconName } from './icons';
 import { activeView } from './observer';
+import { resetView } from './presets';
 import type { PanelHost, PanelId } from './panels';
 import { S } from './strings';
 
@@ -11,8 +12,9 @@ import { S } from './strings';
 export function createTopBar(ctx: UiContext, panels: PanelHost, openHelp: () => void): HTMLElement {
   const title = h('span', { class: 'here-title' });
   const subtitle = h('span', { class: 'here-subtitle' });
-  const here = h('button', { type: 'button', class: 'here', title: S.nav.viewpoint }, {},
-    h('span', { class: 'here-text' }, {}, title, subtitle), icon('down'));
+  const here = h('button', { type: 'button', class: 'here' }, {},
+    h('span', { class: 'here-text' }, {}, title, subtitle),
+    h('span', { class: 'here-change' }, {}, h('span', { class: 'here-change-text' }, {}, S.nav.viewpoint), icon('down')));
   panels.addTrigger('viewpoint', here);
   ctx.onChange((state) => {
     const view = activeView(state);
@@ -26,13 +28,15 @@ export function createTopBar(ctx: UiContext, panels: PanelHost, openHelp: () => 
     panels.addTrigger(id, button);
     return button;
   };
+  const reset = (): void => { panels.close(); resetView(ctx); };
   return h('div', { class: 'topbar' }, {}, here,
     h('nav', { 'aria-label': S.nav.label }, {},
       item('tours', 'tours', S.nav.tours, S.nav.tours),
       item('events', 'events', S.nav.events, S.nav.events),
       item('stars', 'stars', S.nav.stars, S.nav.starsShort),
       item('layers', 'layers', S.nav.layers, S.nav.layersShort),
-      createMoreMenu(ctx, openHelp)));
+      h('button', { type: 'button', class: 'nav-button reset', title: S.nav.resetHint }, { click: reset }, icon('home'), S.nav.reset),
+      createMoreMenu(ctx, openHelp, reset)));
 }
 
 export function toggleFullscreen(): void {
@@ -51,7 +55,7 @@ async function share(ctx: UiContext): Promise<void> {
   }
 }
 
-function createMoreMenu(ctx: UiContext, openHelp: () => void): HTMLElement {
+function createMoreMenu(ctx: UiContext, openHelp: () => void, reset: () => void): HTMLElement {
   const id = uniqueId('more');
   const entry = (picture: IconName, text: string, run: () => void): HTMLButtonElement =>
     h('button', { type: 'button' }, { click: () => { setOpen(false); run(); } }, icon(picture), h('span', {}, {}, text));
@@ -62,7 +66,10 @@ function createMoreMenu(ctx: UiContext, openHelp: () => void): HTMLElement {
     setText(fullscreen.querySelector('span')!, document.fullscreenElement ? S.nav.exitFullscreen : S.nav.fullscreen);
   });
 
-  const menu = h('div', { class: 'more-menu', id, hidden: true }, {},
+  // On phones there is no room for it in the bar.
+  const resetEntry = entry('home', S.nav.reset, reset);
+  resetEntry.classList.add('reset-entry');
+  const menu = h('div', { class: 'more-menu', id, hidden: true }, {}, resetEntry,
     entry('link', S.nav.share, () => { void share(ctx); }), fullscreen, entry('help', S.nav.help, openHelp));
   const button = h('button', {
     type: 'button', class: 'nav-button', 'aria-label': S.nav.more, 'aria-expanded': 'false', 'aria-controls': id,

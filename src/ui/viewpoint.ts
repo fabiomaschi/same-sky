@@ -10,7 +10,7 @@ import { createZoomSlider } from './look';
 import { activeView, nearestPlace } from './observer';
 import type { Panel } from './panels';
 import {
-  arrange, EARTH_AND_MOON, earthRisesAt, INNER_PLANETS, MILKY_WAY, SOLAR_SYSTEM, standAt, standOnMoon,
+  arrange, EARTH_AND_MOON, earthFromMoonSite, INNER_PLANETS, MILKY_WAY, SOLAR_SYSTEM, standAt, standOnMoon,
   type Spot,
 } from './presets';
 import { S } from './strings';
@@ -22,13 +22,14 @@ const POPULAR = [
 type TabId = keyof typeof S.view.tabs;
 const TABS = Object.keys(S.view.tabs) as TabId[];
 
+/** Most people open this to find their own city, so that comes first from anywhere in the solar system. */
 function tabOf(view: Viewpoint): TabId {
-  if (view.kind === 'surface') return view.body;
-  return view.kind === 'galaxy' ? 'galaxy' : 'space';
+  if (view.kind === 'galaxy') return 'galaxy';
+  return view.kind === 'surface' ? view.body : 'earth';
 }
 
 /** `onGo` lets small screens close the panel so the new view can be seen. */
-export function createViewpointPanel(ctx: UiContext, onGo: () => void): Panel {
+export function createViewpointPanel(ctx: UiContext, onGo: () => void): Panel & { findCity(): void } {
   const go = (view: Viewpoint): void => { void ctx.view.flyTo(view); onGo(); };
   const goToSpot = (spot: Spot): void => { go(standAt(spot, activeView(ctx.store.get()))); };
 
@@ -63,8 +64,13 @@ export function createViewpointPanel(ctx: UiContext, onGo: () => void): Panel {
     },
   }, ...tabs.values());
 
-  const body = h('div', {}, {}, tabList, ...TABS.map((id) => pages[id]), layoutPicker(ctx));
-  return { title: S.view.title, body, onOpen: () => { select(tabOf(activeView(ctx.store.get()))); } };
+  const body = h('div', {}, {}, tabList, ...TABS.map((id) => pages[id]), layoutPicker(ctx, onGo));
+  return {
+    title: S.view.title,
+    body,
+    onOpen: () => { select(tabOf(activeView(ctx.store.get()))); },
+    findCity: () => { select('earth'); body.querySelector<HTMLElement>('[role=combobox]')!.focus(); },
+  };
 }
 
 /* -------------------------------------------------------------------------- pages */
@@ -184,12 +190,13 @@ function coordinateForm(go: (spot: Spot) => void): HTMLElement {
   h('button', { type: 'submit', class: 'button' }, {}, S.view.go), error);
 }
 
+const EARTH_IN_SKY = { always: S.view.earthVisible, sometimes: S.view.earthSometimes, never: S.view.earthHidden };
+
 function moonPage(ctx: UiContext, go: (view: Viewpoint) => void): HTMLElement {
-  const { timeMs } = ctx.store.get();
   return h('div', {}, {},
     h('p', { class: 'intro' }, {}, S.view.moonIntro),
     h('div', { class: 'list' }, {}, ...MOON_SITES.map((site) => listButton(
-      site.name, earthRisesAt(site, timeMs) ? S.view.earthVisible : S.view.earthHidden,
+      site.name, EARTH_IN_SKY[earthFromMoonSite(site)],
       () => { go(standOnMoon(site, ctx.store.get().timeMs)); }))));
 }
 
@@ -218,10 +225,10 @@ function galaxyPage(go: (view: Viewpoint) => void): HTMLElement {
 
 /* ------------------------------------------------------------------------ layouts */
 
-function layoutPicker(ctx: UiContext): HTMLElement {
+function layoutPicker(ctx: UiContext, onGo: () => void): HTMLElement {
   const buttons = (Object.keys(S.view.layouts) as Layout[]).map((layout) => {
     const button = h('button', { type: 'button', class: 'layout-button', title: S.view.layouts[layout] }, {
-      click: () => { ctx.store.set(arrange(layout, ctx.store.get())); },
+      click: () => { ctx.store.set(arrange(layout, ctx.store.get())); onGo(); },
     }, h('span', { class: `layout-picture layout-${layout}` }), S.view.layoutsShort[layout]);
     ctx.onChange((state) => { setPressed(button, state.layout === layout); });
     return button;
