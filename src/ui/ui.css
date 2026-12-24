@@ -98,7 +98,7 @@ input[type='range']:not(.ruler-input)::-moz-range-thumb { width: 8px; height: 22
 .nav-button[aria-expanded='true'] { background: var(--raised-hover); }
 .nav-button .short { display: none; }
 
-.reset-entry { display: none !important; }
+.narrow-only { display: none !important; }
 .more { position: relative; }
 .more-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .more-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: var(--radius); background: none; white-space: nowrap; }
@@ -226,6 +226,58 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 .compare { display: grid; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .compare h3, .compare p { margin: 0; }
 
+/* real numbers */
+.panel[data-panel='numbers'] { width: min(600px, calc(100% - 2 * var(--edge))); }
+.numbers section { padding-bottom: 20px; }
+.numbers section + section { padding-top: 4px; border-top: 1px solid var(--line); }
+.numbers h3 { margin-top: 16px; font: 400 20px/1.25 var(--serif); color: var(--ink); }
+.numbers-hero { font: 400 26px/1.2 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.numbers .facts { margin: 10px 0 6px; }
+.orbit-scale { position: relative; height: 14px; margin: 0 6px; border-bottom: 2px solid var(--ink-dim); }
+.orbit-scale::before, .orbit-scale::after { content: ''; position: absolute; bottom: -7px; width: 2px; height: 12px; background: var(--ink-dim); }
+.orbit-scale::before { left: 0; }
+.orbit-scale::after { right: 0; }
+.orbit-marker { position: absolute; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); }
+.orbit-ends { display: flex; justify-content: space-between; margin: 8px 0 4px; font-size: 13px; line-height: 1.35; color: var(--ink-dim); }
+.orbit-ends span:last-child { text-align: right; }
+.turning-point { display: flex; justify-content: space-between; gap: 12px; }
+.turning-point > span:last-child { text-align: right; }
+.turning-point > span:last-child span { color: var(--accent); }
+.numbers .list { margin-bottom: 10px; }
+.numbers-table { width: 100%; margin: 14px 0; border-collapse: collapse; }
+.numbers-table caption { margin-bottom: 4px; text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-dim); }
+.numbers-table :is(th, td) { padding: 5px 0; border-top: 1px solid var(--line); font-weight: 400; text-align: left; }
+.numbers-table td { text-align: right; font-variant-numeric: tabular-nums; }
+
+.chart { margin: 4px 0 14px; }
+.chart-date { margin: 0 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-bottom: 12px; }
+.chart-series { display: flex; align-items: center; gap: 9px; min-height: var(--tap); padding: 0 8px; margin: 0 -8px; border: 0; border-radius: var(--radius); background: none; font-size: 14px; text-align: left; }
+.chart-series:hover { background: var(--raised); }
+#ui .chart-series { color: var(--ink); }
+#ui .chart-series[aria-pressed='false'] { color: var(--ink-dim); text-decoration: line-through; }
+.chart-series[aria-pressed='false'] .chart-key { opacity: 0.35; }
+.chart-name { flex: 1; min-width: 0; line-height: 1.25; }
+.chart-value { font-variant-numeric: tabular-nums; }
+.chart-key { flex: none; width: 18px; height: 0; border-top: 3px solid var(--series); }
+.chart-key-dashed { border-top-style: dashed; border-top-width: 2px; }
+.chart-key-dots { width: 7px; height: 7px; margin: 0 5px 0 6px; border: 0; border-radius: 50%; background: var(--series); }
+.chart-area { position: relative; margin-left: 52px; }
+.chart-scale { position: absolute; top: 0; left: 0; height: 190px; }
+.chart-scale span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.chart-plot { position: relative; height: 190px; cursor: pointer; }
+.chart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart-plot path { fill: none; stroke-width: 1.75px; stroke-linejoin: round; stroke-linecap: round; }
+.chart-plot .chart-dashed { stroke-dasharray: 5 5; }
+.chart-plot .chart-dots { stroke-width: 3.5px; }
+.chart-grid { stroke: var(--line); stroke-width: 1px; }
+.chart-grid.is-zero { stroke: rgb(200 214 245 / 45%); }
+.chart-now, .chart-hover { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+.chart-now::before { content: ''; position: absolute; top: -8px; left: -4px; border: 5px solid transparent; border-top: 6px solid var(--accent); border-bottom: 0; }
+.chart-hover { width: 1px; background: var(--ink); }
+.chart-months { position: relative; height: 20px; margin-top: 4px; }
+.chart-months span { position: absolute; padding-left: 4px; border-left: 1px solid var(--line); font-size: 11.5px; color: var(--ink-dim); }
+
 /* tours */
 .tour-items { display: grid; gap: 4px; margin: 0 -10px; }
 .tour-item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 12px 10px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
@@ -257,8 +309,36 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 
 .horizon-notice { display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 6px 6px 6px 14px; border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--panel); pointer-events: auto; }
 .horizon-notice .button { flex: none; }
-/* The bar would cover the compass points it leads to, and the card is about one body, not three skies. */
+/* The bar would cover the compass points it leads to, and the card is about one sky, not three. */
 [data-layout='columns'] .dock :is(.info, .look-strip) { display: none; }
+
+.target-card.expanded .info-summary { display: none; }
+.target-kind { margin: 0; color: var(--ink-dim); }
+.target-visibility { margin: 6px 0 12px; font: 400 17px/1.4 var(--serif); }
+.info-details > .note:empty { display: none; }
+.info-details > .note { margin: 10px 0 0; }
+.info-actions { flex-wrap: wrap; }
+
+/* the stars from outside */
+.outside { width: 348px; max-width: 100%; overflow-y: auto; scrollbar-width: thin; border-radius: var(--radius); background: rgb(11 15 25 / 92%); pointer-events: auto; }
+/* The card of a star scrolls first: these few lines and buttons stay whole. */
+.dock:has(.target-card.expanded) .outside { flex: none; }
+.outside-head { display: flex; align-items: flex-start; padding: 8px 4px 8px 14px; }
+.outside-legend { flex: 1; display: grid; gap: 4px; align-self: center; }
+.outside-legend li { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.outside-day { margin: 0; padding: 0 14px 8px; }
+.outside-day:empty { display: none; }
+.outside-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 14px 12px; }
+.outside-more { display: grid; gap: 6px; padding: 0 14px 14px; }
+.outside-row .button { flex: 1 1 auto; white-space: nowrap; }
+.outside-label { margin: 6px 0 0; font-size: 13px; color: var(--ink-dim); }
+.outside .segments button { font-size: 14px; }
+.outside-note { margin: 8px 0 14px; }
+
+/* An arrow at the edge of the sky, back to what one was looking for. */
+.pointer { position: absolute; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--accent); white-space: nowrap; text-shadow: 0 0 5px #000, 0 0 2px #000; transform: translate(-18px, -50%); pointer-events: auto; }
+.pointer .icon { width: 36px; height: 36px; padding: 6px; border: 1.5px solid currentcolor; border-radius: 50%; background: rgb(5 7 13 / 70%); }
+.pointer.flipped { flex-direction: row-reverse; padding: 0 0 0 8px; transform: translate(calc(-100% + 18px), -50%); }
 
 .look-strip { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px; border-radius: var(--radius); background: rgb(11 15 25 / 92%); pointer-events: auto; }
 .compass { display: flex; flex: none; gap: 2px; }
@@ -331,7 +411,8 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 #ui:has(.welcome) .dock { display: none; }
 .welcome { position: absolute; left: var(--edge); bottom: calc(var(--timebar) + 16px); z-index: 3; width: min(420px, calc(100% - 2 * var(--edge))); padding: 20px 24px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); pointer-events: auto; }
 .welcome > .icon-button { position: absolute; top: 8px; right: 8px; }
-.welcome-name { margin-bottom: 4px; color: var(--accent); }
+.welcome-name { display: flex; align-items: center; gap: 16px; min-height: var(--tap); margin-right: 40px; margin-bottom: 4px; color: var(--accent); }
+.welcome-name .link-button { font-size: 14px; }
 .welcome h2 { margin-bottom: 8px; font-size: 32px; }
 .welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
@@ -350,7 +431,7 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 
 /* ----------------------------------------------------------------------- while on a tour */
 
-.tour-running :is(.topbar, .dock, .panel, .welcome, .now, .time-details) { display: none !important; }
+.tour-running :is(.topbar, .dock, .panel, .pointer, .welcome, .now, .time-details) { display: none !important; }
 .tour-running .clock { pointer-events: none; }
 .tour-running .clock .icon { display: none; }
 
@@ -397,8 +478,8 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
   .here { flex: 1; gap: 4px; padding: 0 4px; margin-left: -4px; }
   .here-title { font-size: 19px; }
   .here-change { min-height: 36px; margin: 0; padding: 0 5px; }
-  .here-change-text, .reset { display: none; }
-  .reset-entry { display: flex !important; }
+  .here-change-text, .wide-only { display: none; }
+  .narrow-only { display: flex !important; }
   .topbar nav { gap: 0; }
   .nav-button { flex-direction: column; gap: 1px; min-width: 46px; min-height: 48px; padding: 0 2px; font-size: 11.5px; line-height: 1.2; }
 
@@ -406,6 +487,11 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
   .panel-content { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
 
   .info.expanded { width: calc(100vw - 2 * var(--edge)); max-width: none; }
+  .outside { width: calc(100vw - 2 * var(--edge)); }
+  .outside-text { display: none; }
+  .chart-legend { grid-template-columns: 1fr; }
+  .chart-months span:nth-child(even) { display: none; }
+  .panel[data-panel='numbers'] { width: auto; }
   .look-strip { overflow-x: auto; scrollbar-width: none; }
   [data-layout='inset'] .look-strip { display: none; }
   [data-layout='inset'] .info:not(.expanded) .info-summary { display: none; }

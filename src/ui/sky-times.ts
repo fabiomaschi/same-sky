@@ -2,7 +2,7 @@
 import { BODIES, bodyPosition, skyPosition, type SkyObserver } from '../astro';
 import type { BodyId } from '../core/types';
 import { add, dot, length, normalize, scale, sub } from '../core/vec';
-import type { Spot } from './presets';
+import type { Spot } from './observer';
 import { DAY, HOUR, MINUTE } from './time';
 
 const altitude = (body: BodyId, observer: SkyObserver, timeMs: number): number => skyPosition(body, observer, timeMs).altDeg;

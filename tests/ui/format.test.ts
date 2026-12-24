@@ -28,7 +28,7 @@ describe('formatting', () => {
     expect(formatDistance(384_400)).toBe('384,400 km');
     expect(formatDistance(149_597_870)).toBe('150 million km');
     expect(formatDistance(4.35e9)).toBe('4.35 billion km');
-    expect(formatDistance(9.46e13)).toBe('10 light-years');
+    expect(formatDistance(9.46e13)).toBe('10 light years');
   });
   it('picks a readable angle unit', () => {
     expect(formatAngle(45)).toBe('45°');

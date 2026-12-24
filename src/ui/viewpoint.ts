@@ -1,22 +1,25 @@
 import { BODIES } from '../astro';
 import { BODY_IDS, type BodyId, type Layout, type Place, type Viewpoint } from '../core/types';
-import { MOON_SITES, PLACES, searchPlaces } from '../data';
+import { MOON_SITES, searchPlaces } from '../data';
 import { portraitOf } from '../render';
+import { createCombobox } from './combobox';
 import type { UiContext } from './context';
 import { h, setAttr, setPressed, setText, uniqueId } from './dom';
 import { formatLatLon, parseCoordinate } from './format';
 import { icon } from './icons';
 import { createZoomSlider } from './look';
-import { activeView, nearestPlace } from './observer';
+import { activeView, nearestPlace, type Spot } from './observer';
 import type { Panel } from './panels';
 import {
-  arrange, EARTH_AND_MOON, earthFromMoonSite, INNER_PLANETS, MILKY_WAY, SOLAR_SYSTEM, standAt, standOnMoon,
-  type Spot,
+  arrange, EARTH_AND_MOON, earthFromMoonSite, homeOf, INNER_PLANETS, MILKY_WAY, outsideFor, outsideView, SOLAR_SYSTEM, standAt,
+  standOnMoon,
 } from './presets';
 import { S } from './strings';
 
-const POPULAR = [
-  'North Pole', 'Tromsø', 'Zurich', 'New York', 'Tokyo', 'Quito', 'Singapore', 'Cape Town', 'Sydney', 'Ushuaia', 'South Pole',
+/** From north to south. */
+const POPULAR: [latDeg: number, lonDeg: number][] = [
+  [90, 0], [69.65, 18.96], [47.37, 8.54], [40.71, -74.01], [35.68, 139.69], [-0.18, -78.47], [1.35, 103.82], [-33.92, 18.42],
+  [-33.87, 151.21], [-54.8, -68.3], [-90, 0],
 ];
 
 type TabId = keyof typeof S.view.tabs;
@@ -31,10 +34,18 @@ function tabOf(view: Viewpoint): TabId {
 /** `onGo` lets small screens close the panel so the new view can be seen. */
 export function createViewpointPanel(ctx: UiContext, onGo: () => void): Panel & { findCity(): void } {
   const go = (view: Viewpoint): void => { void ctx.view.flyTo(view); onGo(); };
-  const goToSpot = (spot: Spot): void => { go(standAt(spot, activeView(ctx.store.get()))); };
+  const goToSpot = (spot: Spot): void => {
+    const view = activeView(ctx.store.get());
+    // Out among the stars, another city means another horizon through the same stars.
+    go(view.kind === 'stars' ? outsideFor(view, spot) : standAt(spot, view));
+  };
+  const cities = createCombobox<Place>({
+    label: S.view.search, placeholder: S.view.searchPlaceholder, nothing: S.view.noResults,
+    search: (query) => searchPlaces(query, 7), row: ({ name, country }) => ({ title: name, detail: country }), onChoose: goToSpot,
+  });
 
   const pages: Record<TabId, HTMLElement> = {
-    earth: earthPage(ctx, goToSpot), moon: moonPage(ctx, go), space: spacePage(ctx, go), galaxy: galaxyPage(go),
+    earth: earthPage(ctx, cities, goToSpot), moon: moonPage(ctx, go), space: spacePage(ctx, go), galaxy: galaxyPage(go),
   };
   const base = uniqueId('where');
   const tabs = new Map<TabId, HTMLButtonElement>();
@@ -69,7 +80,7 @@ export function createViewpointPanel(ctx: UiContext, onGo: () => void): Panel & 
     title: S.view.title,
     body,
     onOpen: () => { select(tabOf(activeView(ctx.store.get()))); },
-    findCity: () => { select('earth'); body.querySelector<HTMLElement>('[role=combobox]')!.focus(); },
+    findCity: () => { select('earth'); cities.focus(); },
   };
 }
 
@@ -82,68 +93,16 @@ const listButton = (title: string, detail: string, onClick: () => void): HTMLBut
   h('button', { type: 'button', class: 'list-button' }, { click: onClick },
     h('span', {}, {}, title), detail && h('small', {}, {}, detail));
 
-function earthPage(ctx: UiContext, go: (spot: Spot) => void): HTMLElement {
+function earthPage(ctx: UiContext, cities: { el: HTMLElement }, go: (spot: Spot) => void): HTMLElement {
   return h('div', {}, {},
-    citySearch(go),
+    cities.el,
     h('h3', {}, {}, S.view.popular),
     h('div', { class: 'chips' }, {}, ...POPULAR
-      .map((name) => PLACES.find((place) => place.name === name))
-      .filter((place): place is Place => place !== undefined)
+      .map(([latDeg, lonDeg]) => nearestPlace(latDeg, lonDeg).place)
       .map((place) => chip(place.name, () => { go(place); }))),
     locationButton(ctx, go),
     coordinateForm(go),
     h('div', { class: 'only-small' }, {}, createZoomSlider(ctx)));
-}
-
-/** Text field with suggestions, following the ARIA combobox pattern. */
-function citySearch(go: (spot: Spot) => void): HTMLElement {
-  const id = uniqueId('city');
-  const list = h('ul', { id: `${id}-list`, role: 'listbox', 'aria-label': S.view.search, class: 'results', hidden: true });
-  const status = h('p', { class: 'note', role: 'status' });
-  let results: Place[] = [];
-  let active = 0;
-
-  const highlight = (index: number): void => {
-    active = index;
-    [...list.children].forEach((item, i) => { setAttr(item, 'aria-selected', String(i === index)); });
-    list.children[index]?.scrollIntoView({ block: 'nearest' });
-    setAttr(input, 'aria-activedescendant', results.length ? `${id}-${index}` : undefined);
-  };
-  const choose = (place: Place | undefined): void => {
-    if (!place) return;
-    input.value = '';
-    search();
-    go(place);
-  };
-  const search = (): void => {
-    const query = input.value.trim();
-    results = query ? searchPlaces(query, 7) : [];
-    list.replaceChildren(...results.map((place, i) => h('li', { role: 'option', id: `${id}-${i}` }, {
-      // Before blur, so that the list is still there.
-      pointerdown: (event) => { event.preventDefault(); },
-      click: () => { choose(place); },
-    }, h('span', {}, {}, place.name), h('small', {}, {}, place.country))));
-    list.hidden = results.length === 0;
-    setAttr(input, 'aria-expanded', String(results.length > 0));
-    setText(status, !query ? '' : results.length ? S.view.results(results.length) : S.view.noResults);
-    status.classList.toggle('visually-hidden', results.length > 0);
-    highlight(0);
-  };
-  const input = h('input', {
-    type: 'text', id, role: 'combobox', autocomplete: 'off', spellcheck: 'false', placeholder: S.view.searchPlaceholder,
-    'aria-expanded': 'false', 'aria-controls': list.id, 'aria-autocomplete': 'list',
-  }, {
-    input: search,
-    keydown: (event) => {
-      if (event.key === 'Enter') { event.preventDefault(); choose(results[active]); }
-      if (event.key === 'Escape' && input.value) { event.stopPropagation(); input.value = ''; search(); }
-      const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-      if (!step || !results.length) return;
-      event.preventDefault();
-      highlight((active + step + results.length) % results.length);
-    },
-  });
-  return h('div', { class: 'search' }, {}, h('label', { for: id }, {}, S.view.search), input, list, status);
 }
 
 function locationButton(ctx: UiContext, go: (spot: Spot) => void): HTMLElement {
@@ -201,10 +160,14 @@ function moonPage(ctx: UiContext, go: (view: Viewpoint) => void): HTMLElement {
 }
 
 function spacePage(ctx: UiContext, go: (view: Viewpoint) => void): HTMLElement {
-  const visit = (body: BodyId): void => { ctx.store.set({ selected: body }); go(portraitOf(body)); };
+  const visit = (body: BodyId): void => { ctx.store.set({ selected: body, selectedStar: null }); go(portraitOf(body)); };
   return h('div', {}, {},
     h('h3', {}, {}, S.view.presets),
     h('div', { class: 'list' }, {},
+      listButton(S.view.amongStars, S.view.amongStarsHint, () => {
+        const state = ctx.store.get();
+        go(outsideView(homeOf(state), state.timeMs));
+      }),
       listButton(S.view.earthMoon, S.view.earthMoonHint, () => { go(EARTH_AND_MOON); }),
       listButton(S.view.inner, S.view.innerHint, () => { go(INNER_PLANETS); }),
       listButton(S.view.solarSystem, S.view.solarSystemHint, () => { go(SOLAR_SYSTEM); })),

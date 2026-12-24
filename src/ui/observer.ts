@@ -10,6 +10,16 @@ export function earthObserver(state: Readonly<SimState>): SurfaceView | null {
   return view.kind === 'surface' && view.body === 'earth' ? view : null;
 }
 
+/** Any spot with a name: a city, a landing site, the middle of an eclipse. */
+export interface Spot { name: string; latDeg: number; lonDeg: number }
+
+/** The place on Earth that the active view is about: where one stands, or whose horizon cuts the stars in two. */
+export function placeOf(state: Readonly<SimState>): Spot | null {
+  const view = activeView(state);
+  const here = view.kind === 'stars' ? view : earthObserver(state);
+  return here && { name: here.placeName, latDeg: here.latDeg, lonDeg: here.lonDeg };
+}
+
 const EARTH_KM_PER_DEG = 111.2;
 
 export function nearestPlace(latDeg: number, lonDeg: number, places: readonly Place[] = PLACES): { place: Place; km: number } {
@@ -41,9 +51,9 @@ let lastZone = { latDeg: NaN, lonDeg: NaN, zone: 'UTC' };
 
 /** Zone in which the interface shows time. Cached because it is asked for on every frame. */
 export function displayZone(state: Readonly<SimState>): string {
-  const observer = earthObserver(state);
-  if (!observer) return 'UTC';
-  const { latDeg, lonDeg } = observer;
+  const here = placeOf(state);
+  if (!here) return 'UTC';
+  const { latDeg, lonDeg } = here;
   if (lastZone.latDeg !== latDeg || lastZone.lonDeg !== lonDeg) {
     lastZone = { latDeg, lonDeg, zone: timeZoneAt(latDeg, lonDeg) };
   }

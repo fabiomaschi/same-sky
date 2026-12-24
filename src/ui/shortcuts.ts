@@ -1,6 +1,7 @@
 import type { UiContext } from './context';
 import { toggleLayer } from './layers';
 import { flyToTrack } from './look';
+import { toggleOutside } from './outside';
 import type { PanelHost } from './panels';
 import { resetView } from './presets';
 import { changeSpeed } from './speed';
@@ -11,7 +12,9 @@ const TYPING = 'input, select, textarea, [contenteditable]';
 const CONTROLS = 'button, a, summary, [role=tab]';
 
 /** W A S D Q E steer the camera (render/input.ts) and Page Up / Page Down turn the pages of a tour. */
-export function bindShortcuts(ctx: UiContext, actions: { panels: PanelHost; openHelp(): void; dismissWelcome(): void }): void {
+export function bindShortcuts(
+  ctx: UiContext, actions: { panels: PanelHost; find(): void; openHelp(): void; dismissWelcome(): void },
+): void {
   const { store } = ctx;
   const step = (unit: 'hour' | 'day', direction: 1 | -1): void => { store.set({ timeMs: stepTime(store.get(), unit, direction) }); };
   const speed = (direction: 1 | -1): void => { store.set({ rate: changeSpeed(store.get().rate, direction), playing: true }); };
@@ -32,6 +35,8 @@ export function bindShortcuts(ctx: UiContext, actions: { panels: PanelHost; open
     f: toggleFullscreen,
     t: () => { if (!ctx.player.current) actions.panels.toggle('tours'); },
     home: () => { actions.panels.close(); resetView(ctx); },
+    o: () => { if (!ctx.player.current) toggleOutside(ctx); },
+    '/': () => { if (!ctx.player.current) actions.find(); },
     '?': actions.openHelp,
     escape: () => { actions.panels.close(); actions.dismissWelcome(); },
   };

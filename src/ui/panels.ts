@@ -3,7 +3,7 @@ import { h, setAttr, uniqueId } from './dom';
 import { icon } from './icons';
 import { S } from './strings';
 
-export type PanelId = 'viewpoint' | 'tours' | 'events' | 'stars' | 'layers';
+export type PanelId = 'viewpoint' | 'find' | 'tours' | 'events' | 'stars' | 'layers' | 'numbers';
 
 export interface Panel {
   title: string;

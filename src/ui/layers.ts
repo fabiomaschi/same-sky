@@ -9,7 +9,7 @@ const GROUPS: Record<keyof typeof S.layers.groups, (keyof Layers)[]> = {
   sky: ['stars', 'starNames', 'constellationLines', 'constellationNames', 'milkyWay'],
   guides: ['ecliptic', 'equatorialGrid'],
   ground: ['atmosphere', 'ground', 'horizonGrid', 'starTrails'],
-  space: ['orbits', 'bodyLabels', 'shadowCones', 'earthAxis'],
+  space: ['orbits', 'bodyLabels', 'orbitMarks', 'shadowCones', 'earthAxis', 'tides'],
 };
 
 /** The engine enlarges planets up to this, the Sun, the Earth and the Moon less (render/solid/scale.ts). */

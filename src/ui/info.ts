@@ -5,9 +5,9 @@ import { DEG, length, sub } from '../core/vec';
 import { portraitOf } from '../render';
 import type { State, UiContext } from './context';
 import { formatDate } from './describe';
-import { h, setAttr, setText, uniqueId } from './dom';
+import { createCard, createFacts, type Fact } from './card';
+import { h, setAttr, setText } from './dom';
 import { compassPoint, formatAltitude, formatAngle, formatDistance, formatLightTime, formatPercent } from './format';
-import { icon, setIcon } from './icons';
 import { flyToTrack } from './look';
 import { createMoonDisc, moonTilt, standardTilt } from './moon-disc';
 import { activeView, displayZone, earthObserver } from './observer';
@@ -20,25 +20,13 @@ const distanceBetween = (a: BodyId, b: BodyId, timeMs: number): number =>
 const angularSize = (body: BodyId, distanceKm: number): number =>
   2 * Math.asin(Math.min(1, BODIES[body].radiusKm / distanceKm)) / DEG;
 
-type Fact = [term: string, value: string];
-
-export function createInfoCard(ctx: UiContext): HTMLElement {
-  const detailsId = uniqueId('info');
-  const name = h('span', { class: 'info-name' });
-  const summary = h('span', { class: 'info-summary' });
-  const chevron = icon('up');
-  const dot = h('span', { class: 'dot' });
+export function createInfoCard(ctx: UiContext, showNumbers: () => void): HTMLElement {
   const disc = createMoonDisc();
-  const toggle = h('button', {
-    type: 'button', class: 'info-toggle', 'aria-expanded': 'false', 'aria-controls': detailsId,
-  }, { click: () => { setExpanded(details.hidden === true); } },
-  dot, h('span', { class: 'info-line' }, {}, name, summary), chevron);
-
   const phaseCaption = h('p', { class: 'note' });
   const phase = h('div', { class: 'info-phase', role: 'img' }, {}, disc.el);
   const phaseRow = h('div', { class: 'info-phase-row' }, {}, phase, phaseCaption);
   const blurb = h('p', { class: 'info-blurb' });
-  const facts = h('dl', { class: 'facts' });
+  const facts = createFacts();
   const onSelected = (run: (body: BodyId) => void) => () => {
     const { selected } = ctx.store.get();
     if (selected) run(selected);
@@ -47,44 +35,31 @@ export function createInfoCard(ctx: UiContext): HTMLElement {
     { click: onSelected((body) => { void ctx.view.flyTo(portraitOf(body)); }) }, S.info.fly);
   const follow = h('button', { type: 'button', class: 'button' },
     { click: onSelected((body) => { flyToTrack(ctx, body); }) }, S.info.follow);
-  const details = h('div', { class: 'info-details', id: detailsId, hidden: true }, {},
-    phaseRow, blurb, facts, h('div', { class: 'info-actions' }, {}, fly, follow));
-  const close = h('button', { type: 'button', class: 'icon-button', 'aria-label': S.close }, {
-    click: () => { ctx.store.set({ selected: null }); },
-  }, icon('close'));
-
-  const card = h('section', { class: 'info', 'aria-label': S.info.region }, {
-    keydown: (event) => {
-      if (event.key === 'Escape' && !details.hidden) { event.stopPropagation(); setExpanded(false); }
-    },
-  }, h('div', { class: 'info-head' }, {}, toggle, close), details);
-
-  function setExpanded(open: boolean): void {
-    details.hidden = !open;
-    setAttr(toggle, 'aria-expanded', String(open));
-    setIcon(chevron, open ? 'down' : 'up');
-    card.classList.toggle('expanded', open);
-    update(ctx.store.get());
-  }
+  const numbers = h('button', { type: 'button', class: 'button' }, { click: showNumbers }, S.numbers.open);
+  const card = createCard({
+    label: S.info.region,
+    onClose: () => { ctx.store.set({ selected: null }); },
+    onToggle: () => { update(ctx.store.get()); },
+  }, phaseRow, blurb, facts.el, h('div', { class: 'info-actions' }, {}, fly, follow, numbers));
 
   let shownBody: BodyId | null = null;
   function update(state: State): void {
     const { selected, timeMs } = state;
-    // From outside the galaxy no planet can be made out.
-    card.hidden = selected === null || activeView(state).kind === 'galaxy';
-    if (selected === null || card.hidden) return;
+    const { kind } = activeView(state);
+    // From among the stars no planet can be made out.
+    card.el.hidden = selected === null || kind === 'galaxy' || kind === 'stars';
+    if (selected === null || card.el.hidden) return;
     if (selected !== shownBody) {
       shownBody = selected;
-      setText(name, BODIES[selected].name);
       setText(blurb, BODIES[selected].blurb);
-      dot.style.background = BODIES[selected].color;
+      numbers.hidden = !['sun', 'earth', 'moon'].includes(selected);
     }
-    setText(summary, summarize(state, selected));
-    if (details.hidden) return;
+    card.setHead(BODIES[selected].name, summarize(state, selected), BODIES[selected].color);
+    if (!card.expanded) return;
 
     phaseRow.hidden = selected !== 'moon';
     if (selected === 'moon') updatePhase(state);
-    updateFacts(selected === 'earth' ? earthFacts(timeMs) : bodyFacts(state, selected));
+    facts.set(selected === 'earth' ? earthFacts(timeMs) : bodyFacts(state, selected));
     const view = activeView(state);
     follow.hidden = view.kind !== 'surface' || view.body === selected || view.track === selected;
     fly.hidden = view.kind === 'orbit' && view.target === selected;
@@ -100,18 +75,8 @@ export function createInfoCard(ctx: UiContext): HTMLElement {
     setAttr(phase, 'aria-label', S.info.phaseAlt(phaseName, formatPercent(illuminated)));
   }
 
-  /** Rows are reused as long as the same facts are listed, so selecting text keeps working. */
-  function updateFacts(list: Fact[]): void {
-    const terms = list.map(([term]) => term).join('|');
-    if (facts.dataset.terms !== terms) {
-      facts.dataset.terms = terms;
-      facts.replaceChildren(...list.map(([term]) => h('div', {}, {}, h('dt', {}, {}, term), h('dd'))));
-    }
-    facts.querySelectorAll('dd').forEach((dd, i) => { setText(dd, list[i]![1]); });
-  }
-
   ctx.onTick(update);
-  return card;
+  return card.el;
 }
 
 function summarize(state: State, body: BodyId): string {

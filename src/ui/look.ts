@@ -3,7 +3,9 @@ import type { BodyId } from '../core/types';
 import type { UiContext } from './context';
 import { h, setAttr, setPressed, setText, uniqueId } from './dom';
 import { formatAngle, logScale } from './format';
+import { icon } from './icons';
 import { activeView } from './observer';
+import { toggleOutside } from './outside';
 import { look } from './presets';
 import { S } from './strings';
 
@@ -65,7 +67,12 @@ export function createLookStrip(ctx: UiContext): HTMLElement {
     moon: follow('moon'), earth: follow('earth'), sun: follow('sun'),
   };
 
+  const outside = h('button', { type: 'button', class: 'look-button', title: S.outside.enterHint, 'aria-label': S.outside.enter }, {
+    click: () => { toggleOutside(ctx); },
+  }, icon('globe'), h('span', { class: 'outside-text' }, {}, S.outside.enter));
+
   const el = h('div', { class: 'look-strip', role: 'group', 'aria-label': S.look.region, hidden: true }, {},
+    outside,
     h('div', { class: 'compass' }, {},
       button(S.look.north, S.compassShort.north, turn(0, 25)),
       button(S.look.east, S.compassShort.east, turn(90, 25)),
@@ -79,6 +86,7 @@ export function createLookStrip(ctx: UiContext): HTMLElement {
     const view = activeView(state);
     setAttr(el, 'hidden', view.kind !== 'surface');
     if (view.kind !== 'surface') return;
+    setAttr(outside, 'hidden', view.body !== 'earth');
     // From the Moon one looks for the Earth, and the other way round.
     for (const [body, item] of Object.entries(followers)) {
       setAttr(item, 'hidden', view.body === body);

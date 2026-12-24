@@ -1,19 +1,17 @@
 /** Ready-made viewpoints and arrangements of views. */
-import { skyPosition } from '../astro';
+import { skyPosition, surfaceFrame } from '../astro';
 import { defaultState } from '../core/store';
-import type { BodyId, Layout, OrbitView, Pane, SimState, SurfaceView, Viewpoint } from '../core/types';
-import { angleBetweenDeg, AU_KM, DEG, latLonToBody } from '../core/vec';
+import type { BodyId, Layout, OrbitView, Pane, SimState, StarsView, SurfaceView, Viewpoint } from '../core/types';
+import { add, angleBetweenDeg, AU_KM, conjugate, cross, DEG, latLonToBody, normalize, rotate, scale } from '../core/vec';
 import type { MoonSite } from '../data';
 import { paneRects } from '../render';
+import { starsFrame } from '../render/camera';
 import type { UiContext } from './context';
-import { activeView, earthObserver } from './observer';
+import { activeView, placeOf, type Spot } from './observer';
 import { S } from './strings';
 import { fromWallTime, toWallTime } from './time';
 
 export const EYE_FOV = 75;
-
-/** Any spot with a name: a city, a landing site, the middle of an eclipse. */
-export interface Spot { name: string; latDeg: number; lonDeg: number }
 
 /**
  * Stand in a city and look towards the equator, where the Sun, the Moon and the planets pass. The
@@ -57,6 +55,39 @@ export const SOLAR_SYSTEM: OrbitView = { ...INNER_PLANETS, distanceKm: 85 * AU_K
 export const MILKY_WAY: Viewpoint = {
   kind: 'galaxy', distanceLy: 130_000, azimuthDeg: 30, elevationDeg: 40, fovDeg: 45,
 };
+
+/* ------------------------------------------------------------------------ the stars from outside */
+
+/** Far enough to see the whole star globe with some air around it. */
+export const GLOBE_DISTANCE_LY = 330;
+
+/** How far to go for each part of the neighbourhood, at real distances. */
+export const STAR_ZOOMS = { nearest: 40, visible: 2000, galaxy: 130_000 } as const;
+/** Between these distances the stars are already a speck and the galaxy is still fading in: nothing to stop for. */
+export const HALF_FADED_LY = [6000, 50_000] as const;
+export type StarZoom = keyof typeof STAR_ZOOMS;
+
+/** The horizon plane of a place, seen a little from above the side that is up, so that both halves of the sky show. */
+export function outsideView(spot: Spot, timeMs: number): StarsView {
+  const place = { latDeg: spot.latDeg, lonDeg: spot.lonDeg };
+  const { up } = surfaceFrame('earth', place.latDeg, place.lonDeg, timeMs);
+  const zenith = rotate(conjugate(starsFrame({ ...place, frame: 'stars' }, timeMs)), up);
+  // A level line in the plane, or any level line when the plane itself is level, at the poles.
+  const across = Math.hypot(zenith[0], zenith[2]) < 1e-3 ? [1, 0, 0] as const : normalize(cross([0, 1, 0], zenith));
+  const lift = 16 * DEG;
+  const camera = add(scale(across, Math.cos(lift)), scale(zenith, Math.sin(lift)));
+  return {
+    kind: 'stars', ...place, placeName: spot.name, arrangement: 'dome', colorBy: 'now', frame: 'stars',
+    distanceLy: GLOBE_DISTANCE_LY, azimuthDeg: Math.atan2(-camera[2], camera[0]) / DEG,
+    elevationDeg: Math.asin(camera[1]) / DEG, fovDeg: 45,
+  };
+}
+
+/** The same stars and the same moment, for somebody else. */
+export const outsideFor = (view: StarsView, spot: Spot): StarsView =>
+  ({ ...view, latDeg: spot.latDeg, lonDeg: spot.lonDeg, placeName: spot.name });
+
+/* ------------------------------------------------------------------------------- looking around */
 
 /** Turn a view towards a compass direction, or lock it onto a body. */
 export function look(view: SurfaceView, to: { azDeg: number; altDeg: number } | { track: BodyId }): SurfaceView {
@@ -106,7 +137,15 @@ export function eveningTime(evening: Evening, timeMs: number): number {
   return fromWallTime({ year: today.year, month, day, hour: 23, minute: 30, second: 0 }, zone);
 }
 
-const DEFAULT_SPOT = COMPARE_PLACES[0];
+let lastPlace: Spot = COMPARE_PLACES[0];
+/** Lets a visitor who has flown off into space come back to the same city. */
+export function rememberPlace(state: Readonly<SimState>): void { lastPlace = placeOf(state) ?? lastPlace; }
+
+/** The place on Earth of the active view, else of any other view, else the last one, which is Zurich at first. */
+export function homeOf(state: Readonly<SimState>): Spot {
+  const spots = state.panes.map((_, i) => placeOf({ ...state, activePane: i }));
+  return spots[state.activePane] ?? spots.find((spot) => spot !== null) ?? lastPlace;
+}
 
 /** At true size the Moon would be a dot here, and its lit half could not be seen. The titles say so. */
 const PHASES_SCALE = 10;
@@ -135,9 +174,7 @@ export function phasesView(width: number, height: number): OrbitView {
 
 /** The Moon phase explainer: the real arrangement in space, and what it looks like from the ground. */
 export function moonPhases(state: Readonly<SimState>): Partial<SimState> {
-  const observer = earthObserver(state)
-    ?? state.panes.map(({ view }) => view).find((view) => view.kind === 'surface' && view.body === 'earth') as SurfaceView | undefined;
-  const spot: Spot = observer ? { ...observer, name: observer.placeName } : DEFAULT_SPOT;
+  const spot = homeOf(state);
   const panes: Pane[] = [
     { id: 'main', view: phasesView(innerWidth, innerHeight) },
     {

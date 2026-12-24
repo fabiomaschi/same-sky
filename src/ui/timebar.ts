@@ -4,7 +4,7 @@ import type { UiContext, State } from './context';
 import { formatDate } from './describe';
 import { h, setAttr, setPressed, setText, uniqueId } from './dom';
 import { icon, setIcon } from './icons';
-import { displayZone, earthObserver, nearestPlace } from './observer';
+import { displayZone, nearestPlace, placeOf } from './observer';
 import { createRuler, type Tick } from './ruler';
 import { changeSpeed, speedLabel, SPEEDS } from './speed';
 import { S } from './strings';
@@ -34,9 +34,9 @@ export function goToNow(ctx: UiContext): void {
 
 /** Zurich time, (UTC+1); universal time away from the Earth. */
 function zoneLabel(state: State, zone: string): [name: string, offset: string] {
-  const observer = earthObserver(state);
-  if (!observer) return [S.time.utc, '(UTC)'];
-  const known = nearestPlace(observer.latDeg, observer.lonDeg);
+  const here = placeOf(state);
+  if (!here) return [S.time.utc, '(UTC)'];
+  const known = nearestPlace(here.latDeg, here.lonDeg);
   const name = known.km < 30 ? S.time.zoneOf(known.place.name) : S.time.localZone;
   return [name, `(${offsetLabel(state.timeMs, zone)})`];
 }
@@ -54,8 +54,9 @@ function skyColor(sunAltDeg: number): string {
 }
 
 function daylight(state: State, start: number, end: number): string {
-  const observer = earthObserver(state);
-  if (!observer) return '';
+  const here = placeOf(state);
+  if (!here) return '';
+  const observer = { body: 'earth', latDeg: here.latDeg, lonDeg: here.lonDeg } as const;
   const samples = 48;
   const stops = Array.from({ length: samples + 1 }, (_, i) => {
     const { altDeg } = skyPosition('sun', observer, start + ((end - start) * i) / samples);
@@ -141,10 +142,10 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
   };
   const dateInput = h('input', { type: 'date', min: '1600-01-01', max: '2399-12-31' }, { change: onInput });
   const timeInput = h('input', { type: 'time' }, { change: onInput });
-  const stepControl = (unit: StepUnit, name: string, hint?: string): HTMLElement => {
+  const stepControl = (unit: StepUnit, hint?: string): HTMLElement => {
+    const { name, back, forward } = S.time.steps[unit];
     const button = (direction: 1 | -1): HTMLButtonElement => {
-      const label = direction > 0 ? S.time.forwardBy(name) : S.time.backBy(name);
-      return h('button', { type: 'button', class: 'icon-button', 'aria-label': label }, {
+      return h('button', { type: 'button', class: 'icon-button', 'aria-label': direction > 0 ? forward : back }, {
         click: () => { store.set({ timeMs: stepTime(store.get(), unit, direction) }); },
       }, icon(direction > 0 ? 'right' : 'left'));
     };
@@ -155,10 +156,7 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
     h('label', { class: 'field' }, {}, h('span', {}, {}, S.time.date), dateInput),
     h('label', { class: 'field' }, {}, h('span', {}, {}, S.time.clock), timeInput),
     h('div', { class: 'steps' }, {},
-      stepControl('hour', S.time.stepHour),
-      stepControl('day', S.time.stepDay),
-      stepControl('sidereal', S.time.stepSidereal, S.time.stepSiderealHint),
-      stepControl('month', S.time.stepMonth)),
+      stepControl('hour'), stepControl('day'), stepControl('sidereal', S.time.stepSiderealHint), stepControl('month')),
     h('p', { class: 'note' }, {}, S.time.stepSiderealHint));
 
   function setExpanded(open: boolean): void {
@@ -248,18 +246,18 @@ export function createTimeBar(ctx: UiContext): HTMLElement {
   let drawnDay = '', drawnYear = '';
   ctx.onTick((state) => {
     const zone = displayZone(state);
-    const observer = earthObserver(state);
+    const here = placeOf(state);
     const { start, end } = dayBoundsCached(state.timeMs, zone);
     const [name, offset] = zoneLabel(state, zone);
     setText(zoneName, name);
     setText(zoneOffset, offset);
 
-    const dayKey = [start, zone, observer?.latDeg, observer?.lonDeg].join();
+    const dayKey = [start, zone, here?.latDeg, here?.lonDeg].join();
     if (dayKey !== drawnDay) {
       drawnDay = dayKey;
       day.setMarks(hourTicks(start, end, zone));
       day.setBand(daylight(state, start, end));
-      day.setHint(observer ? S.time.dayHint : S.time.dayHintUtc);
+      day.setHint(here ? S.time.dayHint : S.time.dayHintUtc);
     }
     const wallYear = toWallTime(state.timeMs, zone).year;
     const yearKey = `${wallYear},${zone}`;

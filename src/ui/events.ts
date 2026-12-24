@@ -11,9 +11,9 @@ import { h, setText } from './dom';
 import { formatDistance, formatPercent } from './format';
 import { icon } from './icons';
 import { createMoonDisc } from './moon-disc';
-import { displayZone, earthObserver, nearestPlace } from './observer';
+import { displayZone, nearestPlace, placeOf, type Spot } from './observer';
 import type { Panel } from './panels';
-import { moonPhases, standAt, type Spot } from './presets';
+import { moonPhases, standAt } from './presets';
 import { lunarEclipseSpan, moonlitNight, watchableAt } from './sky-times';
 import { S } from './strings';
 import { DAY, HOUR } from './time';
@@ -139,7 +139,7 @@ function phaseRows(ctx: UiContext, visit: Visit, fromMs: number): EventRow[] {
         ...(here && nightMs !== null ? [{ label: S.events.fromPlace(here.name), run: () => {
           visit({ timeMs: nightMs, view: throughTelescope(here, 'moon'), selected: 'moon' });
         } }] : []),
-        { label: S.events.withSpace, run: () => { ctx.store.set({ ...moonPhases(ctx.store.get()), selected: 'moon' }); } },
+        { label: S.events.withSpace, run: () => { ctx.store.set({ ...moonPhases(ctx.store.get()), selected: 'moon', selectedStar: null }); } },
       ];
     },
   }));
@@ -151,9 +151,8 @@ const throughTelescope = (spot: Spot, body: 'sun' | 'moon'): Viewpoint => ({ ...
 
 /** Where the visitor stands on Earth. Someone brought to the middle of an eclipse by this panel is not at home there. */
 function homeSpot(ctx: UiContext): Spot | null {
-  const observer = earthObserver(ctx.store.get());
-  return observer && observer.placeName !== S.events.greatest
-    ? { name: observer.placeName, latDeg: observer.latDeg, lonDeg: observer.lonDeg } : null;
+  const here = placeOf(ctx.store.get());
+  return here && here.name !== S.events.greatest ? here : null;
 }
 
 const eclipseRow = (ctx: UiContext, visit: Visit, event: EclipseEvent): EventRow =>

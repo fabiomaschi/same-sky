@@ -1,24 +1,26 @@
+import { locale } from '../core/i18n';
 import { LY_KM } from '../core/vec';
-import { LOCALE, S } from './strings';
+import { S } from './strings';
 
-const significant = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 3 });
-const whole = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const significant = new Intl.NumberFormat(locale, { maximumSignificantDigits: 3 });
+const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
 export const formatNumber = (n: number): string => significant.format(n);
+export const formatWhole = (n: number): string => whole.format(n);
 
-/** Rounded for people: "384,000 km", "150 million km", "4.2 light-years". */
+/** Rounded for people: "384,000 km", "150 million km", "4.2 light years". */
 export function formatDistance(km: number): string {
-  if (km >= LY_KM / 10) return `${significant.format(km / LY_KM)} ${S.units.lightYears}`;
-  if (km >= 1e9) return `${significant.format(km / 1e9)} ${S.units.billionKm}`;
-  if (km >= 1e6) return `${significant.format(km / 1e6)} ${S.units.millionKm}`;
+  if (km >= LY_KM / 10) return S.units.lightYears(significant.format(km / LY_KM), km / LY_KM);
+  if (km >= 1e9) return S.units.billionKm(significant.format(km / 1e9), km / 1e9);
+  if (km >= 1e6) return S.units.millionKm(significant.format(km / 1e6), km / 1e6);
   return `${km >= 1000 ? whole.format(Number(km.toPrecision(4))) : significant.format(km)} km`;
 }
 
 /** How long light needs for a distance. */
 export function formatLightTime(km: number): string {
   const seconds = km / 299_792.458;
-  if (seconds < 90) return `${significant.format(seconds)} ${S.units.seconds}`;
-  if (seconds < 5400) return `${whole.format(seconds / 60)} ${S.units.minutes}`;
-  return `${significant.format(seconds / 3600)} ${S.units.hours}`;
+  if (seconds < 90) return S.units.seconds(significant.format(seconds), seconds);
+  if (seconds < 5400) return S.units.minutes(whole.format(seconds / 60), seconds / 60);
+  return S.units.hours(significant.format(seconds / 3600), seconds / 3600);
 }
 
 /** Apparent size in the unit that gives a readable number: degrees, arc minutes or arc seconds. */
@@ -31,21 +33,29 @@ export function formatAngle(deg: number): string {
 const signedWhole = (n: number): string => `${Math.round(n) < 0 ? '−' : ''}${Math.abs(Math.round(n))}`;
 export const formatAltitude = (deg: number): string => `${signedWhole(deg)}°`;
 
-export const formatPercent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
+const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+export const formatPercent = (fraction: number): string => percent.format(fraction);
+
+/** "+12%", "−7%". */
+export const signedPercent = (fraction: number, digits = 0): string =>
+  new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: digits, signDisplay: 'exceptZero' }).format(fraction).replace('-', '−');
+
+export const formatDecimal = (n: number, digits: number): string =>
+  n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Compass point, 8-wind. 0 = north, 90 = east. */
 export const compassPoint = (azDeg: number): string =>
   S.compass[Math.round((((azDeg % 360) + 360) % 360) / 45) % 8]!;
 
 export function formatLatitude(deg: number, digits = 0): string {
-  const abs = Math.abs(deg).toFixed(digits);
-  if (Number(abs) === 0) return S.stars.equator;
+  const abs = formatDecimal(Math.abs(deg), digits);
+  if (Number(Math.abs(deg).toFixed(digits)) === 0) return S.stars.equator;
   return `${abs}° ${deg > 0 ? S.compassShort.north : S.compassShort.south}`;
 }
 
 export function formatLatLon(latDeg: number, lonDeg: number): string {
-  const lon = `${Math.abs(lonDeg).toFixed(1)}° ${lonDeg < 0 ? S.compassShort.west : S.compassShort.east}`;
-  return `${Math.abs(latDeg).toFixed(1)}° ${latDeg < 0 ? S.compassShort.south : S.compassShort.north}, ${lon}`;
+  const lon = `${formatDecimal(Math.abs(lonDeg), 1)}° ${lonDeg < 0 ? S.compassShort.west : S.compassShort.east}`;
+  return `${formatDecimal(Math.abs(latDeg), 1)}° ${latDeg < 0 ? S.compassShort.south : S.compassShort.north}, ${lon}`;
 }
 
 /**
@@ -54,11 +64,12 @@ export function formatLatLon(latDeg: number, lonDeg: number): string {
  */
 export function parseCoordinate(input: string, kind: 'lat' | 'lon'): number | null {
   const [positive, negative, limit] = kind === 'lat' ? ['N', 'S', 90] as const : ['E', 'W', 180] as const;
-  const match = /^([+\-−]?)\s*(\d+(?:[.,]\d+)?)\s*(?:°\s*(?:(\d+(?:[.,]\d+)?)\s*['′]?\s*(?:(\d+(?:[.,]\d+)?)\s*["″]?)?)?)?\s*([NSEW]?)$/i
+  const match = /^([+\-−]?)\s*(\d+(?:[.,]\d+)?)\s*(?:°\s*(?:(\d+(?:[.,]\d+)?)\s*['′]?\s*(?:(\d+(?:[.,]\d+)?)\s*["″]?)?)?)?\s*([NSEWO]?)$/i
     .exec(input.trim());
   if (!match) return null;
   const [, sign, degrees, minutes, seconds, letter] = match;
-  const hemisphere = (letter ?? '').toUpperCase();
+  // "O" for "ouest".
+  const hemisphere = (letter ?? '').toUpperCase().replace('O', 'W');
   if (hemisphere && hemisphere !== positive && hemisphere !== negative) return null;
   const number = (text: string | undefined): number => Number((text ?? '0').replace(',', '.'));
   if (number(minutes) >= 60 || number(seconds) >= 60) return null;

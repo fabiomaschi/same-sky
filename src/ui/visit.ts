@@ -37,7 +37,7 @@ export function createVisits(ctx: UiContext): (to: Destination) => void {
       ...withoutEnlargement(state),
       timeMs: to.timeMs, playing: false, rate: 1,
       layout: 'single', panes: [{ id: 'main', view: activeView(state), layers: to.layers }], activePane: 0,
-      selected: to.selected ?? state.selected,
+      ...(to.selected && { selected: to.selected, selectedStar: null }),
     });
     void ctx.view.flyTo(to.view);
     current = to;

@@ -4,9 +4,12 @@ import { DEG, raDecToWorld } from '../core/vec';
 import type { State, UiContext } from './context';
 import { h, s, setAttr, setPressed, setText, uniqueId } from './dom';
 import { formatLatitude, formatPercent } from './format';
-import { earthObserver } from './observer';
+import { icon } from './icons';
+import { placeOf } from './observer';
 import type { Panel } from './panels';
-import { comparePanes, eveningTime, type CompareDirection, type Evening, withoutEnlargement } from './presets';
+import {
+  comparePanes, eveningTime, homeOf, outsideView, withoutEnlargement, type CompareDirection, type Evening,
+} from './presets';
 import { S } from './strings';
 
 const STARS = [
@@ -124,13 +127,23 @@ export function createStarPanel(ctx: UiContext, onGo: () => void): Panel {
     click: () => { picked = null; update(ctx.store.get()); slider.focus(); },
   });
 
+  /** For the latitude on the slider, along the meridian of the place where the visitor is. */
+  const outside = h('button', { type: 'button', class: 'button primary wide' }, {
+    click: () => {
+      const state = ctx.store.get(), home = homeOf(state);
+      const spot = picked === null ? home : { name: latitudeName(picked), latDeg: picked, lonDeg: home.lonDeg };
+      void ctx.view.flyTo(outsideView(spot, state.timeMs));
+      onGo();
+    },
+  }, icon('globe'), S.stars.outside);
+
   let drawn = NaN;
   function update(state: State): void {
-    const observer = earthObserver(state);
-    const latDeg = picked ?? observer?.latDeg ?? DEFAULT_LATITUDE;
-    ball.setTime(latDeg, observer?.lonDeg ?? 0, state.timeMs);
-    reset.hidden = picked === null || !observer;
-    if (observer) setText(reset, S.stars.here(observer.placeName));
+    const here = placeOf(state);
+    const latDeg = picked ?? here?.latDeg ?? DEFAULT_LATITUDE;
+    ball.setTime(latDeg, here?.lonDeg ?? 0, state.timeMs);
+    reset.hidden = picked === null || !here;
+    if (here) setText(reset, S.stars.here(here.name));
     if (latDeg === drawn) return;
     drawn = latDeg;
     ball.setLatitude(latDeg);
@@ -150,6 +163,7 @@ export function createStarPanel(ctx: UiContext, onGo: () => void): Panel {
   }
 
   const body = h('div', {}, {},
+    outside, h('p', { class: 'note outside-note' }, {}, S.stars.outsideNote),
     ball.el,
     h('div', { class: 'slider' }, {}, h('label', { for: id }, {}, S.stars.latitude), slider, value),
     reset,

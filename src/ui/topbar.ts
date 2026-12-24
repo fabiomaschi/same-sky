@@ -1,3 +1,4 @@
+import { language, LANGUAGES, switchLanguage, type Language } from '../core/i18n';
 import { encodeState } from '../core/url';
 import type { UiContext } from './context';
 import { viewSubtitle, viewTitle } from './describe';
@@ -28,21 +29,28 @@ export function createTopBar(ctx: UiContext, panels: PanelHost, openHelp: () => 
     panels.addTrigger(id, button);
     return button;
   };
+  const layers = item('layers', 'layers', S.nav.layers, S.nav.layersShort);
+  layers.classList.add('wide-only');
   const reset = (): void => { panels.close(); resetView(ctx); };
   return h('div', { class: 'topbar' }, {}, here,
     h('nav', { 'aria-label': S.nav.label }, {},
+      item('find', 'find', S.nav.find, S.nav.find),
       item('tours', 'tours', S.nav.tours, S.nav.tours),
       item('events', 'events', S.nav.events, S.nav.events),
       item('stars', 'stars', S.nav.stars, S.nav.starsShort),
-      item('layers', 'layers', S.nav.layers, S.nav.layersShort),
-      h('button', { type: 'button', class: 'nav-button reset', title: S.nav.resetHint }, { click: reset }, icon('home'), S.nav.reset),
-      createMoreMenu(ctx, openHelp, reset)));
+      layers,
+      h('button', { type: 'button', class: 'nav-button wide-only', title: S.nav.resetHint }, { click: reset }, icon('home'), S.nav.reset),
+      createMoreMenu(ctx, panels, openHelp, reset)));
 }
 
 export function toggleFullscreen(): void {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen();
 }
+
+/** The languages one can switch to, each by its own name. */
+export const otherLanguages = (): { id: Language; name: string }[] =>
+  (Object.keys(LANGUAGES) as Language[]).filter((id) => id !== language).map((id) => ({ id, name: LANGUAGES[id].name }));
 
 async function share(ctx: UiContext): Promise<void> {
   const link = location.href.split('#')[0] + encodeState(ctx.store.get());
@@ -55,7 +63,7 @@ async function share(ctx: UiContext): Promise<void> {
   }
 }
 
-function createMoreMenu(ctx: UiContext, openHelp: () => void, reset: () => void): HTMLElement {
+function createMoreMenu(ctx: UiContext, panels: PanelHost, openHelp: () => void, reset: () => void): HTMLElement {
   const id = uniqueId('more');
   const entry = (picture: IconName, text: string, run: () => void): HTMLButtonElement =>
     h('button', { type: 'button' }, { click: () => { setOpen(false); run(); } }, icon(picture), h('span', {}, {}, text));
@@ -66,11 +74,17 @@ function createMoreMenu(ctx: UiContext, openHelp: () => void, reset: () => void)
     setText(fullscreen.querySelector('span')!, document.fullscreenElement ? S.nav.exitFullscreen : S.nav.fullscreen);
   });
 
-  // On phones there is no room for it in the bar.
-  const resetEntry = entry('home', S.nav.reset, reset);
-  resetEntry.classList.add('reset-entry');
-  const menu = h('div', { class: 'more-menu', id, hidden: true }, {}, resetEntry,
-    entry('link', S.nav.share, () => { void share(ctx); }), fullscreen, entry('help', S.nav.help, openHelp));
+  // On phones there is no room for these in the bar.
+  const narrowOnly = [entry('layers', S.nav.layers, () => { panels.open('layers'); }), entry('home', S.nav.reset, reset)];
+  for (const item of narrowOnly) item.classList.add('narrow-only');
+  const languages = otherLanguages().map(({ name, id: lang }) => {
+    const item = entry('language', name, () => { switchLanguage(lang, encodeState(ctx.store.get())); });
+    item.lang = lang;
+    return item;
+  });
+  const menu = h('div', { class: 'more-menu', id, hidden: true }, {}, ...narrowOnly,
+    entry('numbers', S.numbers.title, () => { panels.open('numbers'); }),
+    entry('link', S.nav.share, () => { void share(ctx); }), fullscreen, ...languages, entry('help', S.nav.help, openHelp));
   const button = h('button', {
     type: 'button', class: 'nav-button', 'aria-label': S.nav.more, 'aria-expanded': 'false', 'aria-controls': id,
   }, { click: () => { setOpen(menu.hidden === true); } },
