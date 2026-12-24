@@ -90,7 +90,43 @@ export interface GalaxyView {
   fovDeg: number;
 }
 
-export type Viewpoint = OrbitView | SurfaceView | FreeView | GalaxyView;
+/**
+ * The stars from outside, cut in two by the horizon of a place on Earth. The horizon is a flat plane
+ * that never ends: whatever lies on one side of it is up in the sky there, the rest is under the ground.
+ * The camera circles the Earth.
+ */
+export interface StarsView {
+  kind: 'stars';
+  /** Whose horizon it is. */
+  latDeg: number;
+  lonDeg: number;
+  placeName: string;
+  /**
+   * dome:  every star on one ball around the Earth, DOME_RADIUS_LY in radius, like a classic star globe.
+   * space: every star at its real distance. Zoomed out far enough, the Milky Way appears around them.
+   */
+  arrangement: 'dome' | 'space';
+  /**
+   * now:  up at this moment / below the horizon at this moment.
+   * ever: always up / rises and sets / never seen, from this latitude.
+   */
+  colorBy: 'now' | 'ever';
+  /**
+   * stars:   the stars stand still and the horizon sweeps around as the Earth turns. Up = celestial
+   *          north pole, azimuth 0 = towards the vernal equinox.
+   * horizon: the horizon lies still and level, and the stars turn. Up = zenith, azimuth 0 = north.
+   */
+  frame: 'stars' | 'horizon';
+  distanceLy: number;
+  azimuthDeg: number;
+  /** -90 … 90, above the reference plane. */
+  elevationDeg: number;
+  fovDeg: number;
+}
+
+export const DOME_RADIUS_LY = 100;
+
+export type Viewpoint = OrbitView | SurfaceView | FreeView | GalaxyView | StarsView;
 
 /* ------------------------------------------------------------- display options */
 
@@ -155,6 +191,8 @@ export interface SimState {
    */
   bodyScale: number;
   selected: BodyId | null;
+  /** Hipparcos number of the star the user picked. A body or a star is selected, never both. */
+  selectedStar: number | null;
 }
 
 /* --------------------------------------------------------------------- places */
@@ -186,8 +224,6 @@ export interface TourStep {
   bodyScale?: number;
   /** Camera transition length; 0 = cut. Default 1500. */
   transitionMs?: number;
-  /** Optional multiple-choice question to think about before moving on. */
-  quiz?: { question: string; options: { text: string; correct: boolean; feedback: string }[] };
 }
 
 export interface Tour {

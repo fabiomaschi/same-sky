@@ -53,7 +53,12 @@ visibleSkyFraction(latDeg): { always; sometimes; never }         // fractions of
 ```ts
 loadStars(): Promise<StarCatalog>
   // { count; directions: Float32Array (xyz, world frame); magnitudes: Float32Array;
-  //   colorIndex: Float32Array (B-V); names: { index: number; name: string }[] } sorted bright -> faint
+  //   colorIndex: Float32Array (B-V); names: { index: number; name: string }[];
+  //   distancesLy: Float32Array (always > 0); distanceQuality: Uint8Array (0 good, 1 rough, 2 unknown, a guess);
+  //   hip: Uint32Array (Hipparcos numbers); designations: (string | null)[] (such as "Epsilon Eridani") }
+  // sorted bright -> faint
+starIndexByHip(catalog, hip): number                              // -1 when missing
+starName(catalog, index): string                                  // proper name, else designation, else "HIP 12345"
 loadConstellations(): Promise<Constellation[]>
   // { id; name; lines: Vec3[][] (unit, world frame); center: Vec3 }
 PLACES: Place[];  searchPlaces(query, limit?): Place[]

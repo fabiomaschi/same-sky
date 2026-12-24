@@ -16,6 +16,10 @@ const views: Viewpoint[] = [
   orbit, zurich, { ...zurich, track: 'moon' },
   { kind: 'free', positionKm: [1e8, 5, -3], orientation: [0, 0, 0, 1], fovDeg: 50 },
   { kind: 'galaxy', distanceLy: 100_000, azimuthDeg: 10, elevationDeg: 40, fovDeg: 50 },
+  {
+    kind: 'stars', latDeg: 47.4, lonDeg: 8.5, placeName: 'Zurich', arrangement: 'space', colorBy: 'now', frame: 'stars',
+    distanceLy: 3000, azimuthDeg: 20, elevationDeg: 15, fovDeg: 45,
+  },
 ];
 const withView = (view: unknown) => ({ panes: [{ id: 'main', view }] });
 
@@ -36,7 +40,7 @@ describe('shareable links', () => {
       withView({ ...orbit, target: 'pluto' }), withView({ ...orbit, distanceKm: undefined }),
       withView({ ...zurich, body: 'pluto' }), withView({ ...zurich, track: 'pluto' }), withView({ ...zurich, latDeg: null }),
       withView({ kind: 'free', fovDeg: 50 }), withView({ ...views[3], orientation: [0, 0, 0, 0] }),
-      withView({ ...views[3], positionKm: [1, 2] }),
+      withView({ ...views[3], positionKm: [1, 2] }), withView({ ...views[5], arrangement: 'cube' }), { selectedStar: 'Vega' },
     ];
     for (const value of bad) expect(decode(value), JSON.stringify(value)).toBeNull();
   });
@@ -49,6 +53,10 @@ describe('shareable links', () => {
       .toMatchObject({ latDeg: 90, fovDeg: 0.3, lonDeg: 1e9 % 360 - 360 * Math.round((1e9 % 360) / 360) });
     const inside = decode(withView({ ...orbit, target: 'jupiter', distanceKm: -5 }))!.panes![0]!.view;
     expect(inside.kind === 'orbit' && inside.distanceKm).toBeGreaterThan(radii.jupiter);
+  });
+
+  it('select a body or a star, never both', () => {
+    expect(decode({ selected: 'mars', selectedStar: 91262 })).toEqual({ selected: null, selectedStar: 91262 });
   });
 
   it('ignore fields nobody knows', () => {

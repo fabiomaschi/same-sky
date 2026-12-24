@@ -10,7 +10,7 @@ import {
   type BodyId, type Layers, type Layout, type Pane, type Quat, type SimState, type Vec3, type Viewpoint,
 } from './types';
 
-const KEYS = ['timeMs', 'playing', 'rate', 'layout', 'panes', 'activePane', 'layers', 'bodyScale', 'selected'] as const;
+const KEYS = ['timeMs', 'playing', 'rate', 'layout', 'panes', 'activePane', 'layers', 'bodyScale', 'selected', 'selectedStar'] as const;
 
 export function encodeState(state: Readonly<SimState>): string {
   const picked = Object.fromEntries(KEYS.map((k) => [k, state[k]]));
@@ -32,6 +32,8 @@ type Fields = Record<string, unknown>;
 const MAX_RATE = 31_557_600; // a year per second
 const MAX_PANES = 4;
 const MAX_TEXT = 80;
+/** Highest number in the Hipparcos catalogue. */
+const MAX_HIP = 120_416;
 /** Well beyond Neptune, well short of where doubles lose the Earth's radius. */
 const MAX_DISTANCE_KM = 1e11;
 
@@ -42,6 +44,10 @@ function readState(raw: Fields, radiiKm: Readonly<Record<BodyId, number>>): Part
   if (raw.rate !== undefined) state.rate = clamp(number(raw.rate), -MAX_RATE, MAX_RATE);
   if (raw.bodyScale !== undefined) state.bodyScale = clamp(number(raw.bodyScale), 1, 1500);
   if (raw.selected !== undefined) state.selected = raw.selected === null ? null : body(raw.selected);
+  if (raw.selectedStar !== undefined) {
+    state.selectedStar = raw.selectedStar === null ? null : clamp(Math.trunc(number(raw.selectedStar)), 1, MAX_HIP);
+    if (state.selectedStar !== null) state.selected = null;
+  }
   if (raw.layers !== undefined) state.layers = { ...DEFAULT_LAYERS, ...layers(raw.layers) };
   if (raw.panes !== undefined) {
     if (!Array.isArray(raw.panes) || raw.panes.length < 1 || raw.panes.length > MAX_PANES) fail();
@@ -103,6 +109,19 @@ function view(raw: Fields, radiiKm: Readonly<Record<BodyId, number>>): Viewpoint
       return {
         kind: 'galaxy', fovDeg,
         distanceLy: clamp(number(raw.distanceLy), 1000, 1_000_000),
+        azimuthDeg: wrap(number(raw.azimuthDeg)),
+        elevationDeg: clamp(number(raw.elevationDeg), -90, 90),
+      };
+    case 'stars':
+      return {
+        kind: 'stars', fovDeg,
+        latDeg: clamp(number(raw.latDeg), -90, 90),
+        lonDeg: wrap(number(raw.lonDeg)),
+        placeName: text(raw.placeName),
+        arrangement: oneOf(raw.arrangement, ['dome', 'space']),
+        colorBy: oneOf(raw.colorBy, ['now', 'ever']),
+        frame: oneOf(raw.frame, ['stars', 'horizon']),
+        distanceLy: clamp(number(raw.distanceLy), 1, 1_000_000),
         azimuthDeg: wrap(number(raw.azimuthDeg)),
         elevationDeg: clamp(number(raw.elevationDeg), -90, 90),
       };

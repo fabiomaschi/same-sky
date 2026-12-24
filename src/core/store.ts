@@ -16,6 +16,7 @@ export const defaultState = (): SimState => ({
   layers: { ...DEFAULT_LAYERS },
   bodyScale: 1,
   selected: 'earth',
+  selectedStar: null,
 });
 
 export type Listener = (state: Readonly<SimState>, previous: Readonly<SimState>) => void;
