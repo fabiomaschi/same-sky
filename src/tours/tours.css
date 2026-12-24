@@ -1,0 +1,97 @@
+/*
+ * The narration card. Colours, type and spacing come from the tokens in src/style.css.
+ *
+ * While a tour runs the sky makes room for the card and the time bar instead of hiding behind
+ * them: a comparison of three places is no use when the first one is covered. --timebar is the
+ * measured height of the time bar, set in src/ui/index.ts.
+ */
+:root { --tour-width: 380px; }
+
+.tour-running #view { left: var(--tour-width); bottom: var(--timebar, 102px); }
+
+.tour-card {
+  position: fixed;
+  inset: 0 auto var(--timebar, 102px) 0;
+  z-index: 5;
+  width: var(--tour-width);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: rgb(11 15 25);
+  border-right: 1px solid var(--line);
+  font-size: 17px;
+}
+
+.tour-header { display: flex; align-items: center; padding: 10px 8px 6px 24px; }
+.tour-heading { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--ink-dim); }
+.tour-name, .tour-counter { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tour-counter { font-variant-numeric: tabular-nums; }
+
+.tour-progress { display: flex; gap: 3px; padding: 0 24px; }
+.tour-progress span { flex: 1; height: 2px; background: var(--line); }
+.tour-progress .is-done { background: var(--accent); }
+
+.tour-body { flex: 1; min-height: 0; padding: 22px 24px 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#ui .tour-title { margin-bottom: 12px; font-size: 27px; }
+.tour-text strong { color: var(--accent); font-weight: 600; }
+
+.tour-quiz { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+#ui .tour-question { margin-bottom: 10px; font: 400 20px/1.3 var(--serif); }
+.tour-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  text-align: left;
+  line-height: 1.35;
+  background: var(--raised);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+.tour-option:hover { background: var(--raised-hover); }
+.tour-option.is-right { border-color: #7fd39a; }
+.tour-option.is-right::after { content: '✓'; color: #7fd39a; }
+.tour-option.is-wrong { border-color: var(--error); }
+.tour-option.is-wrong::after { content: '✗'; color: var(--error); }
+#ui .tour-feedback { margin: 12px 0 4px; }
+.tour-feedback:empty { display: none; }
+.tour-feedback.is-right { color: #a5e6b8; }
+.tour-feedback.is-wrong { color: var(--error); }
+
+.tour-footer { display: flex; gap: 8px; padding: 12px 24px 16px; }
+.tour-footer .button { min-height: 44px; }
+.tour-footer .primary { margin-left: auto; min-width: 104px; }
+.tour-card .icon-button { min-width: 44px; min-height: 44px; }
+
+/* Projector or large screen: readable from the back of the classroom. */
+@media (min-width: 1700px) and (min-height: 900px) {
+  :root { --tour-width: 500px; }
+  .tour-card { font-size: 22px; }
+  .tour-heading { font-size: 16px; }
+  #ui .tour-title { font-size: 36px; }
+  #ui .tour-question { font-size: 25px; }
+}
+
+/* Folding only makes sense for the sheet: beside the sky, the card covers nothing. */
+.tour-fold { display: none !important; }
+
+/* Phone: a sheet at the bottom. The time bar moves to the top edge (src/ui/ui.css). */
+@media (max-width: 700px) {
+  :root { --tour-sheet: 44%; }
+  .tour-running:has(.tour-card.is-folded) { --tour-sheet: 124px; }
+
+  .tour-running #view { inset: var(--timebar, 102px) 0 var(--tour-sheet); }
+  .tour-card { inset: auto 0 0; width: auto; height: var(--tour-sheet); border: 0; border-top: 1px solid var(--line); font-size: 16px; }
+  .tour-fold { display: inline-flex !important; }
+  .is-folded .tour-body { display: none; }
+
+  .tour-header { padding: 4px 4px 0 var(--edge); }
+  .tour-progress { padding: 0 var(--edge); }
+  .tour-body { padding: 12px var(--edge) 4px; }
+  #ui .tour-title { margin-bottom: 6px; font-size: 22px; }
+  .tour-footer { padding: 6px var(--edge) max(8px, env(safe-area-inset-bottom)); }
+}
