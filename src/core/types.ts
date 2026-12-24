@@ -152,6 +152,10 @@ export interface Layers {
   shadowCones: boolean;
   /** Earth: rotation axis, equator, tropics and polar circles, in space views. */
   earthAxis: boolean;
+  /** Space views: nearest and farthest points of the orbits of the Earth and the Moon, with distances. */
+  orbitMarks: boolean;
+  /** Space views: the two tidal bulges of the sea, hugely exaggerated, and the pull of the Moon and the Sun. */
+  tides: boolean;
   /** Surface view: trails that show how the stars turn during a night. */
   starTrails: boolean;
 }
@@ -160,7 +164,7 @@ export const DEFAULT_LAYERS: Layers = {
   stars: true, starNames: true, constellationLines: true, constellationNames: false,
   milkyWay: true, orbits: true, bodyLabels: true, equatorialGrid: false, ecliptic: false,
   horizonGrid: true, atmosphere: true, ground: true, shadowCones: false, earthAxis: false,
-  starTrails: false,
+  starTrails: false, orbitMarks: false, tides: false,
 };
 
 /** One viewport. Several panes share a single clock. */

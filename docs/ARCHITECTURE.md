@@ -45,6 +45,14 @@ findEclipses(fromMs, count, direction?: 1|-1): EclipseEvent[]
   // published times; the renderer corrects for aberration, so the picture matches within seconds
   // { type:'solar'|'lunar', kind:'total'|'annular'|'partial'|'penumbral', peakMs, greatest?: {latDeg, lonDeg}, obscuration }
 localSolarEclipse({latDeg, lonDeg}, fromMs): { kind, startMs, peakMs, endMs, obscuration, sunAltDeg, totalStartMs?, totalEndMs? }
+orbitState(body: 'earth'|'moon', timeMs): { distanceKm; speedKmS; eccentricity;
+  nearest: { ms; km }; farthest: { ms; km };                     // the closest in time, past or future
+  position: number }                                             // 0 = nearest point, 0.5 = farthest, 1 = nearest again
+tideState(timeMs): { moon; sun; combined; phase; distance; kind: 'spring'|'neap'|'between' }
+  // tide-raising strength, mean Moon = 1. combined = moon and sun together; phase and distance = the part of its
+  // departure from the average that comes from each cause
+sunlight(latDeg, timeMs): { wattsPerM2; distanceFactor; dayLengthHours; noonAltDeg }
+  // daily mean above the air; distanceFactor = 1 at the mean distance, 1.034 in January, 0.967 in July
 starVisibility(decDeg, latDeg): 'always' | 'rises-and-sets' | 'never'
 visibleSkyFraction(latDeg): { always; sometimes; never }         // fractions of the whole celestial sphere
 ```
@@ -61,6 +69,8 @@ starIndexByHip(catalog, hip): number                              // -1 when mis
 starName(catalog, index): string                                  // proper name, else designation, else "HIP 12345"
 loadConstellations(): Promise<Constellation[]>
   // { id; name; lines: Vec3[][] (unit, world frame); center: Vec3 }
+loadTideRecord(): Promise<{ station: string; latDeg; lonDeg; days: { ms: number; rangeM: number | null }[] }>
+  // measured difference between high and low water, one year, NOAA
 PLACES: Place[];  searchPlaces(query, limit?): Place[]
 MOON_SITES: { name; latDeg; lonDeg }[]
 TEXTURES: { earthDay, earthNight, earthClouds, moon, sun, mercury, ..., saturnRing, milkyWay }  // URLs
