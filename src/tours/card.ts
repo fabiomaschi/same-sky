@@ -20,6 +20,8 @@ export function mountTourCard(root: HTMLElement, player: TourPlayer): () => void
   const narration = h('div', { class: 'tour-text' });
   const quizSlot = h('div', { class: 'tour-quiz-slot' });
   const body = h('div', { class: 'tour-body' }, {}, title, narration, quizSlot);
+  const moreLabel = h('span');
+  const more = h('button', { type: 'button', class: 'tour-more', hidden: true }, { click: showMore }, moreLabel, icon('down'));
   const progress = h('div', { class: 'tour-progress', 'aria-hidden': 'true' });
 
   const foldIcon = icon('down');
@@ -34,7 +36,7 @@ export function mountTourCard(root: HTMLElement, player: TourPlayer): () => void
   const card = h('section', { class: 'tour-card', 'aria-labelledby': titleId, hidden: true }, { keydown: onCardKey },
     h('header', { class: 'tour-header' }, {}, h('div', { class: 'tour-heading' }, {}, tourName, counter), fold, exit),
     progress,
-    body,
+    h('div', { class: 'tour-scroller' }, {}, body, more),
     h('footer', { class: 'tour-footer' }, {}, back, replay, next));
   // A separate, tiny live region: making the whole card live would also read out quiz feedback twice.
   const announcer = h('div', { class: 'visually-hidden', 'aria-live': 'polite' });
@@ -48,6 +50,28 @@ export function mountTourCard(root: HTMLElement, player: TourPlayer): () => void
     setAttr(fold, 'title', label);
     setAttr(fold, 'aria-expanded', String(!folded));
     setIcon(foldIcon, folded ? 'up' : 'down');
+  }
+
+  /** Says what is still hidden below the fold. Some systems show no scroll bar until you scroll. */
+  function updateMore(): void {
+    const hiddenPx = body.scrollHeight - body.clientHeight - body.scrollTop;
+    more.hidden = hiddenPx < 12;
+    if (more.hidden) return;
+    const question = quizSlot.querySelector('.tour-question');
+    const questionHidden = question && question.getBoundingClientRect().bottom > more.getBoundingClientRect().top;
+    setText(moreLabel, !question ? 'More below' : questionHidden ? 'Question below' : 'More answers below');
+  }
+
+  function showMore(): void {
+    const quiz = quizSlot.firstElementChild;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const top = quiz
+      ? body.scrollTop + quiz.getBoundingClientRect().top - body.getBoundingClientRect().top
+      : body.scrollTop + body.clientHeight * 0.8;
+    // The button disappears at the end, and the focus must not go with it.
+    title.focus({ preventScroll: true });
+    // A quiz that starts higher than this is already in view: then only its end is missing.
+    body.scrollTo({ top: top > body.scrollTop + 8 ? top : body.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
   }
 
   function forward(): void {
@@ -100,6 +124,7 @@ export function mountTourCard(root: HTMLElement, player: TourPlayer): () => void
     setText(next, last ? 'Finish' : 'Next');
     back.disabled = index === 0;
     body.scrollTop = 0;
+    updateMore();
     if (wasHidden) {
       setFolded(false);
       title.focus({ preventScroll: true });
@@ -108,12 +133,17 @@ export function mountTourCard(root: HTMLElement, player: TourPlayer): () => void
   }
 
   setFolded(false);
+  body.addEventListener('scroll', updateMore, { passive: true });
+  // The slots too: their height changes with the step, the quiz feedback and the late arrival of fonts.
+  const resizeObserver = new ResizeObserver(updateMore);
+  for (const element of [body, narration, quizSlot]) resizeObserver.observe(element);
   root.append(card, announcer);
   addEventListener('keydown', onPageKey);
   const unsubscribe = player.subscribe(update);
   update();
   return () => {
     unsubscribe();
+    resizeObserver.disconnect();
     removeEventListener('keydown', onPageKey);
     document.documentElement.classList.remove('tour-running');
     card.remove();

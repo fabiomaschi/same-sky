@@ -115,7 +115,7 @@ export const sameStars: Tour = {
     },
     {
       title: 'Same place, same time, in June',
-      text: 'The same spot, looking the same way, at the same time of night. But now it is **June**. Orion is gone, and other stars have taken its place. The red one in the south is **Antares**, in the Scorpion.\n\nSo the season matters too. Where did Orion go?',
+      text: 'The same spot, looking the same way, at the same time of night. But now it is **June**. (The clock shows one hour more because of summer time.)\n\nOrion is gone, and other stars have taken its place. The red one in the south is **Antares**, in the Scorpion.\n\nSo the season matters too. Where did Orion go?',
       time: '2027-06-08T22:00:00Z',
       panes: orionInParis,
       // Constellation names win over star names, and here it is the star that matters.
@@ -150,7 +150,7 @@ export const sameStars: Tour = {
       layers: { atmosphere: true, starNames: true },
       transitionMs: 0,
       quiz: {
-        question: 'On 1 March, a star rises at 10 in the evening. When will it rise on 31 March?',
+        question: 'On 1 January, a star rises at 10 in the evening. When will it rise on 31 January?',
         options: [
           { text: 'At 10 in the evening again', correct: false, feedback: 'The Sun keeps our clocks, but the stars run a bit faster: four minutes a day.' },
           { text: 'At about 8 in the evening', correct: true, feedback: 'Yes: 30 days times 4 minutes is 120 minutes, two hours earlier.' },

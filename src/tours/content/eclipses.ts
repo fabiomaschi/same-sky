@@ -14,7 +14,7 @@ export const eclipses: Tour = {
   steps: [
     {
       title: 'Two balls, two shadows',
-      text: 'Everything in sunshine casts a shadow, and so do the Earth and the Moon. Their shadows are long, dark cones that point away from the Sun. (The Earth and the Moon are drawn 8 times too big here. Their shadows are not.)\n\nWhen one of them passes through the shadow of the other, we get an **eclipse**. There are two kinds. Here comes the first one.',
+      text: 'Everything in sunshine casts a shadow, and so do the Earth and the Moon. Their shadows are long, dark cones that point away from the Sun. (We colour them red-brown so you can see them. The two balls are drawn 8 times too big.)\n\nWhen one of them passes through the shadow of the other, we get an **eclipse**. There are two kinds. Here comes the first one.',
       time: '2027-07-27T12:00:00Z',
       layout: 'single',
       panes: [{ id: 'main', view: around('earth', 900_000, 80, 35) }],
@@ -23,7 +23,7 @@ export const eclipses: Tour = {
     },
     {
       title: 'Solar eclipse: the Moon in front',
-      text: 'On **2 August 2027**, the Moon passes exactly between the Sun and the Earth. Its shadow touches us and races across the Atlantic, North Africa and Arabia.\n\nIf you stand inside the small dark spot, the Moon covers the whole Sun. That is a **solar eclipse**.',
+      text: 'On **2 August 2027**, the Moon passes exactly between the Sun and the Earth. Its shadow touches us and races across the Atlantic, North Africa and Arabia.\n\nInside the small dark spot, the Moon covers the whole Sun. That is a **total solar eclipse**. Around the spot, people see only a bite taken out: a partial eclipse.',
       time: '2027-08-02T07:45:00Z',
       rate: 1200,
       playing: true,
@@ -35,7 +35,7 @@ export const eclipses: Tour = {
     },
     {
       title: 'On the ground in Luxor',
-      text: 'Let us stand in the path, in **Luxor** in Egypt. Slowly, the Moon takes a bigger and bigger bite out of the Sun. Then, for more than six minutes, day turns into night.\n\n**Never look at the Sun without real eclipse glasses.** Sunglasses are not enough, and even a thin slice of Sun can hurt your eyes for ever.',
+      text: 'In **Luxor**, Egypt, the Moon slowly covers the Sun. Then day turns into night for more than six minutes.\n\n**Never look at the Sun without real eclipse glasses.** Sunglasses are not enough: even a thin slice of Sun can hurt your eyes for ever. **Never look at the Sun through binoculars, a telescope or a camera, not even with eclipse glasses on.**',
       time: '2027-08-02T08:38:00Z',
       rate: 420,
       playing: true,
@@ -79,11 +79,11 @@ export const eclipses: Tour = {
     },
     {
       title: 'Why not every month?',
-      text: 'The Moon passes between us and the Sun **every month**, at New Moon. So why is there no eclipse each time?\n\nLook at the New Moon of 6 May 2027. On the left, its thin shadow passes more than 30,000 km **above** the Earth. Missed! Seen from the Sun, the Moon passes above us too.',
+      text: 'The Moon passes between us and the Sun **every month**, at New Moon. So why is there no eclipse each time?\n\nLook at the New Moon of 6 May 2027. On the left, we float close to it: its shadow passes more than 30,000 km **above** the Earth. Missed! Seen from the Sun, the Moon passes above us too.',
       time: '2027-05-06T10:59:00Z',
       layout: 'columns',
       panes: [
-        { id: 'side', title: 'From the side', view: around('earth', 150_000, 90, 0), layers: { stars: false, milkyWay: false } },
+        { id: 'side', title: 'Close to the Moon', view: around('moon', 60_000, 10, 0, { fovDeg: 30 }), layers: { stars: false, milkyWay: false } },
         { id: 'front', title: 'Seen from the Sun', view: around('earth', 1_000_000, 0, 0, { fovDeg: 6 }), layers: { orbits: false, shadowCones: false, stars: false, milkyWay: false } },
       ],
       layers: { shadowCones: true, orbits: true, atmosphere: true, bodyLabels: true },

@@ -3,9 +3,10 @@ import { CAPE_TOWN, DAY, LIBREVILLE, PARIS, around, farSide, lookFrom, moonAllMo
 
 /** The Moon drawn bigger, so that its lit half can be seen from far above its orbit. */
 const MOON_SCALE = 10;
-const fromAbove = around('earth', 1_150_000, 90, 75);
+const fromAbove = around('earth', 1_200_000, 90, 75);
+/** Side by side: the Moon goes all the way round, so an inset would cover it in one phase or another. */
 const orbitAndFace = [
-  { id: 'main', view: fromAbove },
+  { id: 'main', title: 'From above', view: fromAbove },
   moonAllMonth(),
 ];
 
@@ -33,7 +34,7 @@ export const moonPhases: Tour = {
     },
     {
       title: 'Half of it is always lit',
-      text: 'We are close to the Moon now, looking from the side. The Sun lights **one half**. The other half has night.\n\nThis never stops. At every moment, half of the Moon is in sunshine, just like half of the Earth.',
+      text: 'We are close to the Moon now, looking from the side. The Sun lights **one half**. The other half has night.\n\nThis never stops. Half of the Moon is always in sunshine, just like half of the Earth. (Only during a lunar eclipse does the Earth get in the way.)',
       panes: [{ id: 'main', view: around('moon', 8_000, 90, 0) }],
       layers: { orbits: false },
       transitionMs: 3000,
@@ -46,12 +47,13 @@ export const moonPhases: Tour = {
     },
     {
       title: 'One month, seen from above',
-      text: 'Now we look down on the Earth, with the Moon travelling around it. The small picture shows the Moon as we see it **from the Earth**.\n\nOne round takes about a month. Wherever the Moon is, the side that faces the Sun is bright. (The Earth and the Moon are drawn 10 times too big.)',
+      text: 'Now we look down on the Earth, with the Moon travelling around it. The other picture shows the Moon as we see it **from the Earth**.\n\nOne round takes about a month. Wherever the Moon is, the side that faces the Sun is bright. (The Earth and the Moon are drawn 10 times too big.)',
       time: '2027-01-07T20:25:00Z',
       rate: 2.2 * DAY,
       playing: true,
-      stopAt: '2027-02-06T15:56:00Z',
-      layout: 'inset',
+      // Eight hours short of New Moon: later, the Sun peeps into the picture (that day has an eclipse).
+      stopAt: '2027-02-06T08:00:00Z',
+      layout: 'columns',
       panes: orbitAndFace,
       layers: { orbits: true, bodyLabels: true },
       bodyScale: MOON_SCALE,
@@ -88,7 +90,7 @@ export const moonPhases: Tour = {
     },
     {
       title: 'It is not the shadow of the Earth',
-      text: 'Here are the shadows of the Earth and the Moon. They point **away from the Sun**, like yours on a sunny day. The half Moon is far off to the side, nowhere near the shadow of the Earth.\n\nSometimes the Moon does cross that shadow. That is a lunar eclipse. It is rare and lasts only a few hours.',
+      text: 'Here are the shadows of the Earth and the Moon. (We colour them red-brown so you can see them.) They point **away from the Sun**, like yours on a sunny day. The half Moon is far off to the side, nowhere near the shadow of the Earth.\n\nSometimes the Moon does cross that shadow. That is a lunar eclipse. It is rare and lasts only a few hours.',
       playing: false,
       layers: { shadowCones: true },
       quiz: {

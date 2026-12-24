@@ -9,7 +9,7 @@ export const seasons: Tour = {
   steps: [
     {
       title: 'A low Sun in December',
-      text: 'It is noon in **Paris** on 22 December 2027. The Sun is as high as it will get today, and that is not very high.\n\nThe day is short, too: only about eight hours of daylight.',
+      text: 'This is **Paris** on 22 December 2027, when the Sun is at its highest. That is not very high!\n\nThe day is short, too: only about eight hours of daylight.',
       time: '2027-12-22T11:49:00Z',
       layout: 'single',
       panes: [{ id: 'main', title: 'Paris, looking south', view: lookFrom(PARIS, 180, 35, 80) }],
@@ -17,7 +17,7 @@ export const seasons: Tour = {
     },
     {
       title: 'A high Sun in June',
-      text: 'The same place at noon on 21 June. Now the Sun stands **more than three times higher**, and there are sixteen hours of daylight.\n\nHigh Sun and long days make summer. Low Sun and short days make winter. But why does the Sun change its height?',
+      text: 'The same place on 21 June, again when the Sun is at its highest. Now it stands **more than three times higher**, and there are sixteen hours of daylight.\n\nHigh Sun and long days make summer. Low Sun and short days make winter. But why does the Sun change its height?',
       time: '2027-06-21T11:52:00Z',
       transitionMs: 0,
       quiz: {
@@ -42,7 +42,7 @@ export const seasons: Tour = {
     },
     {
       title: 'December: the north leans away',
-      text: 'Half a year later, we are on the other side of the Sun. The axis has **not** moved: it still points to the North Star. But now the north leans away from the Sun.\n\nThe north has winter, and the south has summer. In Cape Town, people go to the beach at Christmas!',
+      text: 'Half a year later, we are on the other side of the Sun. The axis has **not** moved: it still points to the North Star. It only looks flipped because we moved to the other side to keep the Sun on the left.\n\nNow the north leans **away** from the Sun. The north has winter, and the south has summer. In Cape Town, people go to the beach at Christmas!',
       time: '2027-12-22T02:00:00Z',
       rate: 2 * HOUR,
       playing: true,
@@ -50,14 +50,14 @@ export const seasons: Tour = {
       transitionMs: 0,
     },
     {
-      title: 'The same noon, north and south',
-      text: 'Late morning on 22 December in two cities. In **Paris**, the Sun is low in the south. In **Cape Town**, it is high in the **north**, almost overhead.\n\nWhen the Sun is high, its light falls straight down and heats the ground well. When it is low, the same light is spread over a larger area.',
+      title: 'The same midday, north and south',
+      text: 'Around midday on 22 December in two cities. In **Paris**, the Sun is low in the south. In **Cape Town**, it is high in the **north**, almost overhead.\n\nWhen the Sun is high, its light falls straight down and heats the ground well. When it is low, the same light is spread over a larger area.',
       time: '2027-12-22T11:10:00Z',
       playing: false,
       layout: 'columns',
       panes: [
-        { id: 'north', title: 'Paris, looking south', view: lookFrom(PARIS, 180, 40, 95) },
-        { id: 'south', title: 'Cape Town, looking north', view: lookFrom(CAPE_TOWN, 0, 40, 95) },
+        { id: 'north', title: 'Paris, looking south', view: lookFrom(PARIS, 180, 45, 100) },
+        { id: 'south', title: 'Cape Town, looking north', view: lookFrom(CAPE_TOWN, 0, 45, 100) },
       ],
       layers: { earthAxis: false, bodyLabels: true },
       transitionMs: 0,

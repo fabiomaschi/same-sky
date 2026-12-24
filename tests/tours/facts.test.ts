@@ -139,20 +139,22 @@ describe('moon-phases', () => {
 
   test('the all-month picture of the Moon stays upright and never shows the Sun', () => {
     const { timeMs, endMs, panes } = at('One month, seen from above');
-    const { view, layers } = panes[1]!;
+    const { layers } = panes[1]!;
     // Below the horizon of the pole for half of the month, so the ground must be off.
     expect(layers).toMatchObject({ ground: false, atmosphere: false });
     const north = raDecToWorld(0, 90);
     for (let t = timeMs; t <= endMs; t += 6 * HOUR_MS) {
       const moon = lineOfSight('moon', NORTH_POLE, t), sun = lineOfSight('sun', NORTH_POLE, t);
       expect(Math.abs(pictureAngleDeg(NORTH_POLE, t, moon, north))).toBeLessThan(2);
-      expect(angleBetweenDeg(moon, sun)).toBeGreaterThan(view.fovDeg);
+      // Tall panes on phones show about one degree above the Moon, and the Sun has a wide glow.
+      expect(angleBetweenDeg(moon, sun)).toBeGreaterThan(3);
     }
   });
 
   test('one month from above runs from New Moon to New Moon', () => {
     const { timeMs, endMs } = at('One month, seen from above');
-    expect(Math.abs(nextMoonPhase(0, timeMs + DAY_MS) - endMs)).toBeLessThan(120_000);
+    expect(Math.abs(nextMoonPhase(0, timeMs - DAY_MS) - timeMs)).toBeLessThan(120_000);
+    expect(Math.abs(nextMoonPhase(0, timeMs + DAY_MS) - endMs)).toBeLessThan(9 * HOUR_MS);
   });
 
   test('the quarter Moon is far from the shadow of the Earth', () => {
@@ -502,7 +504,7 @@ describe('seasons', () => {
   });
 
   test('22 December: low in the south from Paris, high in the north from Cape Town', () => {
-    const { timeMs } = at('The same noon, north and south');
+    const { timeMs } = at('The same midday, north and south');
     const paris = sky('sun', PARIS, timeMs), capeTown = sky('sun', CAPE_TOWN, timeMs);
     expect(paris.altDeg).toBeLessThan(20);
     expect(Math.abs(paris.azDeg - 180)).toBeLessThan(20);

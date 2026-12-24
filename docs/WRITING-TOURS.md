@@ -43,7 +43,7 @@ export const venus: Tour = {
       quiz: {
         question: 'Why does Venus shine?',
         options: [
-          { text: 'It burns like the Sun', correct: false, feedback: 'Only stars do that. Venus is a planet.' },
+          { text: 'It burns like the Sun', correct: false, feedback: 'Only stars make their own light like that. Venus is a planet.' },
           { text: 'It reflects sunlight', correct: true, feedback: 'Yes, its white clouds are like a mirror.' },
         ],
       },
@@ -74,7 +74,7 @@ write down only what changes. The first step must set `time` and `panes`.
 | `time` | The moment to show, in UTC: `'2027-08-02T10:05:00Z'` |
 | `playing`, `rate` | `playing: true` runs the clock; `rate` is simulated seconds per real second (`2 * DAY` = two days per second, negative = backwards) |
 | `stopAt` | The clock pauses here. Every running step needs one |
-| `layout`, `panes` | `'single'` (1 view), `'inset'` (2, the second one small in a corner), `'columns'` (2 or 3 side by side) |
+| `layout`, `panes` | `'single'` (1 view), `'inset'` (2, the second one small in the bottom right corner, where it covers part of the first), `'columns'` (2 or 3 side by side) |
 | `layers` | Switch things on and off, e.g. `{ shadowCones: true, starNames: false }`. All names are in `Layers` in `src/core/types.ts` |
 | `bodyScale` | Draws planets and moons bigger, so they can be found in space. Say so in the text! `1` is true size |
 | `transitionMs` | How long the camera flies. `0` jumps, which is better for very different views |

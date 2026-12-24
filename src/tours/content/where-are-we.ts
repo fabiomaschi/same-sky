@@ -48,7 +48,7 @@ export const whereAreWe: Tour = {
     },
     {
       title: 'The whole solar system',
-      text: 'Eight planets travel around the Sun. **Neptune**, the last one, is 30 times farther from the Sun than we are. Sunlight needs about four hours to get there.\n\nOur whole Earth is now lost close to the Sun, in the middle of the picture.',
+      text: 'Eight planets travel around the Sun. **Neptune**, the last one, is 30 times farther from the Sun than we are. Sunlight needs about four hours to get there.\n\nOur whole Earth is now lost close to the Sun, in the middle of the picture. (The planets are drawn much too big, or you could not see them.)',
       panes: [{ id: 'main', view: around('sun', 13_000_000_000, 60, 40, { frame: 'inertial' }) }],
       bodyScale: 2000,
       transitionMs: 4000,
