@@ -104,6 +104,8 @@ export class LabelOverlay {
       let x = at[0] + dx - (centered ? width / 2 : 0);
       // Default labels switch sides at the right edge instead of being cut off.
       if (!l.offset && !centered && x + width > rect.x + rect.width - 4) x = at[0] - dx - width;
+      // Whatever still sticks out, like a centred label in a narrow column, slides back in.
+      x = Math.max(rect.x + 4, Math.min(x, rect.x + rect.width - width - 4));
       const y = at[1] + dy;
       const box: PlacedLabel = { text: l.text, pane, x, y: y - height / 2, width, height };
       if (boxes.some((b) => overlaps(b, box, 3)) || covered.some((c) => overlaps(c, box, 2))) continue;

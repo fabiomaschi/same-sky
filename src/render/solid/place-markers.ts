@@ -62,7 +62,9 @@ export class PlaceMarkersLayer implements SceneLayer {
   private markers(ctx: FrameContext): Marker[] {
     if (ctx.surface || ctx.pane.view.kind === 'galaxy') return [];
     const all = bodiesInView(ctx), seen = new Set<string>(), markers: Marker[] = [];
-    for (const { id, view } of this.panes()) {
+    for (const { id, view, layers } of this.panes()) {
+      // A pane that switches the ground off only borrows the direction: nobody is standing there.
+      if (layers?.ground === false) continue;
       if (id === ctx.pane.id || view.kind !== 'surface' || all[view.body].radiusPx < 25) continue;
       const key = `${view.body}|${view.latDeg}|${view.lonDeg}`;
       if (seen.has(key) || markers.length === MAX_MARKERS) continue;
