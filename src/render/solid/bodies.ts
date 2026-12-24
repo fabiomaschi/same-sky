@@ -2,26 +2,21 @@
 import {
   AdditiveBlending, BackSide, DoubleSide, Group, Matrix4, Mesh, RingGeometry, ShaderMaterial, SphereGeometry, Vector2, Vector3,
 } from 'three';
-import { BODIES, bodyOrientation, bodyPosition, FLATTENING } from '../../astro';
+import { BODIES, bodyOrientation, bodyPosition, discCoverage, FLATTENING } from '../../astro';
 import { angleBetweenDeg, conjugate, DEG, dot, length, normalize, rotate, scale, sub } from '../../core/vec';
 import { BODY_IDS, type BodyId } from '../../core/types';
 import { SATURN_RING_KM, TEXTURES } from '../../data';
-import { apparentSunPosition, discCoverage } from '../apparent';
+import { apparentSunPosition, EARTH_SHADOW_RADIUS_KM } from '../apparent';
 import type { FrameContext, Label, SceneLayer } from '../layer';
 import { RENDER_ORDER } from '../order';
 import { FRAGMENT_HEAD, FRAGMENT_TAIL, SUNLIGHT, VERTEX_HEAD, VERTEX_PROJECT } from './glsl';
-import { bodiesInView, isBehindAnother, type BodyInView } from './in-view';
+import { bodiesInView, type BodyInView } from './in-view';
 import { createPlanetMaterial, type LitBody, type PlanetUniforms } from './planet-material';
-import { planetVisibility } from './planet-light';
+import { isInSight } from './sight';
 import type { MapLoader } from './textures';
 
 const LIT_BODIES = BODY_IDS.filter((id): id is LitBody => id !== 'sun');
 
-/**
- * The air adds to the Earth's shadow. Together with the solid Earth it blocks light as a ball of this
- * radius would; the same value is used for eclipse predictions.
- */
-const EARTH_SHADOW_RADIUS_KM = 6459;
 const ATMOSPHERE_HEIGHT = 0.03;
 
 /** Fewer triangles for bodies that cover few pixels. */
@@ -117,12 +112,8 @@ export class BodiesLayer implements SceneLayer {
 }
 
 function isLabelled(body: BodyInView, all: Record<BodyId, BodyInView>, ctx: FrameContext): boolean {
-  if (!body.drawn || isBehindAnother(body, all)) return false;
   // A body that fills the picture needs no name tag.
-  if (body.radiusPx > 0.42 * Math.min(ctx.width, ctx.height)) return false;
-  if (!ctx.surface) return true;
-  if (ctx.layers.ground && dot(body.direction, ctx.surface.up) < 0) return false;
-  return body.id === 'sun' || body.id === 'moon' || planetVisibility(body.id, ctx).opacity > 0.25;
+  return body.radiusPx <= 0.42 * Math.min(ctx.width, ctx.height) && isInSight(body, all, ctx);
 }
 
 function placeBall(ball: Ball, body: BodyInView, ctx: FrameContext): void {

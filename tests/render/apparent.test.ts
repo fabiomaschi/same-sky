@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { localSolarEclipse } from '../../src/astro';
+import { discCoverage, findEclipses, localSolarEclipse } from '../../src/astro';
 import { cameraPose } from '../../src/render/camera';
-import { apparentSunPosition, discCoverage, sunCoveredBy } from '../../src/render/apparent';
+import { apparentSunPosition, moonSunlight, sunCoveredBy } from '../../src/render/apparent';
 import { drawnScale } from '../../src/render/solid/scale';
 
 describe('discCoverage', () => {
@@ -48,5 +48,17 @@ describe('enlarged bodies', () => {
       expect(drawnScale('earth', requested, 1e12) * 6378 + drawnScale('moon', requested, 1e12) * 1738).toBeLessThan(356_000);
       expect(drawnScale('sun', requested, 1e13) * 695_700).toBeLessThan(46e6);
     }
+  });
+});
+
+describe('moonlight', () => {
+  it('fades out in a total lunar eclipse and at no other Full Moon', () => {
+    const total = Date.UTC(2025, 8, 7, 18, 12);
+    expect(moonSunlight(total)).toBe(0);
+    const partial = moonSunlight(Date.UTC(2025, 8, 7, 16, 55));
+    expect(partial).toBeGreaterThan(0.05);
+    expect(partial).toBeLessThan(0.9);
+    expect(moonSunlight(Date.UTC(2025, 9, 7, 3, 48))).toBe(1);
+    expect(moonSunlight(findEclipses(total, 5).find((e) => e.type === 'solar')!.peakMs)).toBe(1);
   });
 });

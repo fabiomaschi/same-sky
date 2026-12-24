@@ -14,7 +14,7 @@ export const eclipses: Tour = {
   steps: [
     {
       title: 'Two balls, two shadows',
-      text: 'Everything in sunshine casts a shadow, and so do the Earth and the Moon. Their shadows are long, dark cones that point away from the Sun. (Both are drawn 8 times too big here.)\n\nWhen one of them passes through the shadow of the other, we get an **eclipse**. There are two kinds. Here comes the first one.',
+      text: 'Everything in sunshine casts a shadow, and so do the Earth and the Moon. Their shadows are long, dark cones that point away from the Sun. (The Earth and the Moon are drawn 8 times too big here. Their shadows are not.)\n\nWhen one of them passes through the shadow of the other, we get an **eclipse**. There are two kinds. Here comes the first one.',
       time: '2027-07-27T12:00:00Z',
       layout: 'single',
       panes: [{ id: 'main', view: around('earth', 900_000, 80, 35) }],

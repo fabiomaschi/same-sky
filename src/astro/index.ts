@@ -10,7 +10,7 @@ export {
   type MoonPhaseInfo, type MoonPhaseName, type SeasonTimes,
 } from './calendar';
 export {
-  findEclipses, localSolarEclipse,
+  discCoverage, findEclipses, localSolarEclipse,
   type EclipseEvent, type EclipseKind, type LocalSolarEclipse,
 } from './eclipses';
 export { starVisibility, visibleSkyFraction, type StarVisibility } from './stars';

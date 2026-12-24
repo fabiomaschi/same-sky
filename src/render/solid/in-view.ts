@@ -15,12 +15,19 @@ export interface BodyInView {
   offsetKm: Vec3;
   direction: Vec3;
   distanceKm: number;
-  /** 1 in surface views, which are always true to scale. */
+  /** Drawn size / true size. In surface views 1, except for discs that would be too small to see. */
   scale: number;
   drawnRadiusKm: number;
   /** Angular radius on screen, CSS pixels. */
   radiusPx: number;
 }
+
+/**
+ * Sun, Moon and Earth never shrink below this in a surface view, CSS pixels. In a small or wide-angle
+ * pane half a degree of sky is less than a pixel, and the Moon would vanish.
+ */
+const MIN_DISC_PX = 1.7;
+const ALWAYS_DISCS: readonly BodyId[] = ['sun', 'moon', 'earth'];
 
 const cache = new WeakMap<FrameContext, Record<BodyId, BodyInView>>();
 
@@ -36,8 +43,10 @@ export function bodiesInView(ctx: FrameContext): Record<BodyId, BodyInView> {
 function bodyInView(id: BodyId, ctx: FrameContext): BodyInView {
   const position = id === 'sun' && ctx.surface ? apparentSunPosition(ctx.surface.body, ctx.timeMs) : bodyPosition(id, ctx.timeMs);
   const offsetKm = sub(position, ctx.cameraKm), distanceKm = length(offsetKm);
-  const factor = ctx.surface ? 1 : drawnScale(id, ctx.bodyScale, distanceKm);
-  const drawnRadiusKm = BODIES[id].radiusKm * factor;
+  const { radiusKm } = BODIES[id];
+  const factor = !ctx.surface ? drawnScale(id, ctx.bodyScale, distanceKm)
+    : ALWAYS_DISCS.includes(id) ? Math.max(1, MIN_DISC_PX * distanceKm / (radiusKm * pixelsPerRadian(ctx))) : 1;
+  const drawnRadiusKm = radiusKm * factor;
   return {
     id,
     drawn: ctx.pane.view.kind !== 'galaxy' && ctx.surface?.body !== id,

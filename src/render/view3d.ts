@@ -5,9 +5,9 @@
  * relative to that camera -> draw into the pane's rectangle -> labels on a 2D canvas on top.
  */
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
-import { BODIES, bodyPosition, directionToAzAlt } from '../astro';
+import { BODIES, directionToAzAlt } from '../astro';
 import type { Store } from '../core/store';
-import { DEG, length, scale, sub } from '../core/vec';
+import { DEG, sub } from '../core/vec';
 import type { BodyId, Viewpoint } from '../core/types';
 import { apparentSunPosition } from './apparent';
 import { cameraPose, clamp, isUsablePose, orbitViewFrom, type Pose } from './camera';
@@ -20,7 +20,7 @@ import { isHidden, LabelOverlay, project, type Projection } from './labels';
 import type { FrameContext, Label, SceneLayer } from './layer';
 import { portraitOf } from './navigate';
 import { INSET_RADIUS, paneAt, paneRects, type PaneRect } from './panes';
-import { createSolidLayers, solidDiscs } from './solid';
+import { bodyUnder, createSolidLayers, solidDiscs } from './solid';
 import { createSkyLayers } from './sky';
 
 const MAX_PIXEL_RATIO = 2;
@@ -42,7 +42,7 @@ interface Flight {
 }
 
 /** What a pane showed in the last frame. */
-interface Shown { view: Viewpoint; pose: Pose; projection: Projection; timeMs: number }
+interface Shown { view: Viewpoint; pose: Pose; projection: Projection; ctx: FrameContext; timeMs: number }
 
 interface Fade { image: HTMLCanvasElement; startMs: number }
 
@@ -53,6 +53,10 @@ const family = (view: Viewpoint): string =>
   (view.kind === 'surface' ? 'surface' : view.kind === 'galaxy' ? 'galaxy' : 'space');
 
 export class View3D {
+  /**
+   * Resolves with the first complete picture. Rejects if a catalogue (stars, constellations) could not
+   * be loaded; everything else keeps running. A missing texture is not an error.
+   */
   readonly ready: Promise<void>;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -72,7 +76,8 @@ export class View3D {
   private assetsLoaded = false;
   private framesUntilReady = 2;
   private contextLost = false;
-  private markReady: () => void = () => {};
+  private missing: string[] = [];
+  private settleReady: () => void = () => {};
 
   constructor(private readonly host: HTMLElement, private readonly store: Store) {
     this.renderer = new WebGLRenderer({
@@ -91,11 +96,20 @@ export class View3D {
     this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored);
     this.resizeObserver = new ResizeObserver(this.resize);
     this.resizeObserver.observe(host);
-    this.resize();
+    this.fitCanvas();
     this.input = new PaneInput(host, this.inputHost());
 
-    this.ready = new Promise((resolve) => { this.markReady = resolve; });
-    void Promise.allSettled(this.layers.map((l) => l.ready)).then(() => { this.assetsLoaded = true; });
+    this.ready = new Promise((resolve, reject) => {
+      this.settleReady = () => {
+        if (this.missing.length === 0) resolve();
+        else reject(new Error(`Part of the sky is missing. ${this.missing.join(' ')}`));
+      };
+    });
+    void Promise.allSettled(this.layers.map((l) => l.ready)).then((results) => {
+      const reasons = results.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof Error ? r.reason.message : String(r.reason)] : []));
+      this.missing = [...new Set(reasons)];
+      this.assetsLoaded = true;
+    });
   }
 
   private get layers(): SceneLayer[] { return [...this.skyLayers, ...this.solidLayers]; }
@@ -129,8 +143,8 @@ export class View3D {
       if (before && this.flights.has(i) && family(before.view) !== family(view)) this.startFade(i, rect, before.view, before.pose, timeMs, now);
 
       const inset = i > 0 && this.store.get().layout === 'inset';
-      const { labels, projection } = this.drawPane(i, rect, view, pose, timeMs, inset);
-      shown[i] = { view, pose, projection, timeMs };
+      const { labels, projection, ctx } = this.drawPane(i, rect, view, pose, timeMs, inset);
+      shown[i] = { view, pose, projection, ctx, timeMs };
       this.drawFade(i, rect, now, inset ? INSET_RADIUS : 0);
       this.overlay.drawLabels(i, labels, projection, this.store.get().layout === 'inset' ? rects.slice(i + 1) : []);
       if (inset) this.overlay.drawInsetFrame(rect);
@@ -138,12 +152,12 @@ export class View3D {
     });
     this.shown = shown;
 
-    if (this.assetsLoaded && this.framesUntilReady > 0 && --this.framesUntilReady === 0) this.markReady();
+    if (this.assetsLoaded && this.framesUntilReady > 0 && --this.framesUntilReady === 0) this.settleReady();
   }
 
   private drawPane(
     index: number, rect: PaneRect, view: Viewpoint, pose: Pose, timeMs: number, inset: boolean,
-  ): { labels: Label[]; projection: Projection } {
+  ): { labels: Label[]; projection: Projection; ctx: FrameContext } {
     const { renderer, camera, scene } = this;
     const state = this.store.get();
     const aspect = rect.width / rect.height;
@@ -182,7 +196,7 @@ export class View3D {
       ...this.solidLayers.flatMap((l) => l.labels?.(ctx) ?? []),
       ...this.skyLayers.flatMap((l) => l.labels?.(ctx) ?? []).filter((l) => !isHidden(l.direction, discs)),
     ];
-    return { labels, projection: { rect, orientation: pose.orientation, fovDeg: camera.fov } };
+    return { labels, ctx, projection: { rect, orientation: pose.orientation, fovDeg: camera.fov } };
   }
 
   /* ------------------------------------------------------------------- flights */
@@ -333,30 +347,25 @@ export class View3D {
     const named = label && Object.values(BODIES).find((b) => b.name === label.text);
     if (named) return named.id;
 
-    const { projection, pose, timeMs, view } = shown;
-    const degPerPx = projection.fovDeg / projection.rect.height;
-    let best: BodyId | null = null, bestDistance = Infinity;
-    for (const { id, radiusKm } of Object.values(BODIES)) {
-      if (view.kind === 'surface' && view.body === id) continue;
-      const offset = sub(bodyPosition(id, timeMs), pose.positionKm), distance = length(offset);
-      const at = project(projection, scale(offset, 1 / distance));
-      if (!at) continue;
-      const reach = Math.max(12, Math.asin(Math.min(1, radiusKm / distance)) / DEG / degPerPx);
-      if (Math.hypot(at[0] - x, at[1] - y) <= reach && distance < bestDistance) { best = id; bestDistance = distance; }
-    }
-    return best;
+    return bodyUnder(shown.ctx, x, y, (body) => project(shown.projection, body.direction));
   }
 
   /* ----------------------------------------------------------------- lifecycle */
 
   private readonly resize = (): void => {
+    this.fitCanvas();
+    // Resizing empties the canvas, and the browser shows it before the next animation frame.
+    this.render();
+  };
+
+  private fitCanvas(): void {
     this.width = this.host.clientWidth;
     this.height = this.host.clientHeight;
     const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.width, this.height);
     this.overlay.resize(this.width, this.height, ratio);
-  };
+  }
 
   private readonly onContextLost = (event: Event): void => {
     // Without this the browser never gives the context back.

@@ -114,20 +114,20 @@ function coveredFractionOfSun(place: LatLon, time: AstroTime): number {
   const observer = sub(positionKm, bodyPosition('earth', timeMs));
   const { sun, moon } = apparentSunAndMoon(time);
   const toSun = sub(sun, observer), toMoon = sub(moon, observer);
-  return overlap(
+  return discCoverage(
     Math.asin(BODIES.sun.radiusKm / length(toSun)),
     Math.asin(BODIES.moon.radiusKm / length(toMoon)),
     angleBetweenDeg(toSun, toMoon) * DEG,
   );
 }
 
-/** Fraction of a disc of radius `a` covered by a disc of radius `b` whose centre is `d` away. */
-function overlap(a: number, b: number, d: number): number {
+/** Fraction (0..1) of a disc of radius `a` covered by a disc of radius `b` whose centre is `d` away. */
+export function discCoverage(a: number, b: number, d: number): number {
   if (d >= a + b) return 0;
   if (d <= Math.abs(a - b)) return Math.min(1, (b / a) ** 2);
   // Two circular segments, one on each side of the line through the points where the circles cross.
   const x = (d * d + a * a - b * b) / (2 * d);
-  const halfChord = Math.sqrt(a * a - x * x);
+  const halfChord = Math.sqrt(Math.max(0, a * a - x * x));
   const lens = a * a * Math.acos(x / a) + b * b * Math.acos((d - x) / b) - d * halfChord;
   return lens / (Math.PI * a * a);
 }

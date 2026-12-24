@@ -1,7 +1,7 @@
 import { bodyOrientation, bodyPosition } from '../../astro';
 import { dot, normalize, rotate, scale, sub } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
-import { apparentSunPosition, sunCoveredBy } from '../apparent';
+import { apparentSunPosition, moonSunlight, sunCoveredBy } from '../apparent';
 import type { FrameContext } from '../layer';
 import { effectiveSunAltitude, nakedEyeLimit, telescopeGain } from './photometry';
 
@@ -65,7 +65,7 @@ function compute(ctx: FrameContext): SkyConditions {
   // Seen from here the Moon is full when it stands opposite the Sun.
   const illuminated = (1 - dot(sunDirection, moonDirection)) / 2;
   const moonHeight = dot(moonDirection, surface.up);
-  const moonlight = illuminated ** 2 * Math.sqrt(Math.max(0, moonHeight));
+  const moonlight = illuminated ** 2 * Math.sqrt(Math.max(0, moonHeight)) * moonSunlight(timeMs);
 
   const eye = Math.min(nakedEyeLimit(effectiveAltDeg), 6.5 - MOONLIGHT_LOSS * moonlight);
   return {

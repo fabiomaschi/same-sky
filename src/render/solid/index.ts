@@ -10,7 +10,8 @@ import { ShadowConesLayer } from './shadow-cones';
 import { SunLayer } from './sun';
 import { MapLoader } from './textures';
 
-export { bodiesInView, solidDiscs } from './in-view';
+export { solidDiscs } from './in-view';
+export { bodyUnder } from './sight';
 
 export function createSolidLayers(store: Store, maxAnisotropy: number): SceneLayer[] {
   const maps = new MapLoader(maxAnisotropy);

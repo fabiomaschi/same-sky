@@ -41,7 +41,7 @@ export interface Label {
  */
 export interface SceneLayer {
   readonly object: Object3D;
-  /** Resolves when textures and catalogues are loaded. View3D.ready waits for it. */
+  /** Resolves when the layer can be drawn. If it rejects, so does View3D.ready, with the same message. */
   readonly ready?: Promise<void>;
   update(ctx: FrameContext): void;
   labels?(ctx: FrameContext): Label[];

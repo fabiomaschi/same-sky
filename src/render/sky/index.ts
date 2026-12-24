@@ -14,12 +14,18 @@ import { TrailLayer } from './trails';
 
 export { skyConditions, type SkyConditions } from './conditions';
 
+/** Says what is missing in words that make sense on screen. */
+const needed = <T>(what: string, loading: Promise<T>): Promise<T> =>
+  loading.catch((cause: unknown) => { throw new Error(`Could not load the ${what}.`, { cause }); });
+
 export function createSkyLayers(): SceneLayer[] {
+  const stars = needed('star catalogue', loadStars());
+  const constellations = needed('constellations', loadConstellations());
   return [
-    new LazyLayer(loadMilkyWayTexture().then((texture) => new MilkyWayLayer(texture))),
-    new LazyLayer(loadStars().then((catalog) => new StarLayer(catalog))),
-    new LazyLayer(loadStars().then((catalog) => new TrailLayer(catalog))),
-    new LazyLayer(loadConstellations().then((all) => new ConstellationLayer(all))),
+    new LazyLayer(loadMilkyWayTexture().then((texture) => new MilkyWayLayer(texture)), 'optional'),
+    new LazyLayer(stars.then((catalog) => new StarLayer(catalog))),
+    new LazyLayer(stars.then((catalog) => new TrailLayer(catalog))),
+    new LazyLayer(constellations.then((all) => new ConstellationLayer(all))),
     new CelestialGridLayer(), new AtmosphereLayer(), new HorizonLayer(), new GroundLayer(), new GalaxyLayer(),
   ];
 }

@@ -1,6 +1,6 @@
 /** Where the Sun appears, and how much of it is covered. */
-import { BODIES, bodyPosition } from '../astro';
-import { AU_KM, angleBetweenDeg, DEG, length, sub } from '../core/vec';
+import { BODIES, bodyPosition, discCoverage } from '../astro';
+import { add, AU_KM, angleBetweenDeg, cross, DEG, length, normalize, scale, sub } from '../core/vec';
 import type { BodyId, Vec3 } from '../core/types';
 
 /**
@@ -18,26 +18,35 @@ export function apparentSunPosition(observer: BodyId, timeMs: number): Vec3 {
   return sub(here, bodyPosition(mover, timeMs - lightTimeMs));
 }
 
-/** Fraction (0..1) of a disc of angular radius `a` hidden by a disc of radius `b`, centres `d` apart. */
-export function discCoverage(a: number, b: number, d: number): number {
-  if (d >= a + b) return 0;
-  if (d <= b - a) return 1;
-  if (d <= a - b) return (b / a) ** 2;
-  const alpha = Math.acos((d * d + a * a - b * b) / (2 * d * a));
-  const beta = Math.acos((d * d + b * b - a * a) / (2 * d * b));
-  const lens = a * a * (alpha - Math.sin(2 * alpha) / 2) + b * b * (beta - Math.sin(2 * beta) / 2);
-  return lens / (Math.PI * a * a);
-}
-
 /** Fraction of the Sun's disc hidden by one body, seen from a point in space. */
-export function sunCoveredBy(body: BodyId, fromKm: Vec3, sunKm: Vec3, timeMs: number): number {
+export function sunCoveredBy(
+  body: BodyId, fromKm: Vec3, sunKm: Vec3, timeMs: number, radiusKm = BODIES[body].radiusKm,
+): number {
   const toSun = sub(sunKm, fromKm), toBody = sub(bodyPosition(body, timeMs), fromKm);
   const sunDistance = length(toSun), bodyDistance = length(toBody);
-  const { radiusKm } = BODIES[body];
   if (bodyDistance <= radiusKm || bodyDistance >= sunDistance) return 0;
   return discCoverage(
     Math.asin(Math.min(1, BODIES.sun.radiusKm / sunDistance)),
     Math.asin(radiusKm / bodyDistance),
     angleBetweenDeg(toSun, toBody) * DEG,
   );
+}
+
+/**
+ * The air adds to the Earth's shadow. Together with the solid Earth it blocks light as a ball of this
+ * radius would; the same value is used for eclipse predictions.
+ */
+export const EARTH_SHADOW_RADIUS_KM = 6459;
+
+/** Sunlight that reaches the near side of the Moon: 1 = normal, 0 = total lunar eclipse. */
+export function moonSunlight(timeMs: number): number {
+  const moon = bodyPosition('moon', timeMs), sun = apparentSunPosition('moon', timeMs);
+  const toSun = normalize(sub(sun, moon));
+  const side = normalize(cross(toSun, [0, 1, 0])), up = cross(side, toSun);
+  // The centre and four points half-way (by area) to the edge stand for the whole disc.
+  const reach = BODIES.moon.radiusKm * Math.SQRT1_2;
+  const spots = [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]]
+    .map(([x, y]) => add(moon, add(scale(side, x), scale(up, y))));
+  const lit = spots.map((spot) => 1 - sunCoveredBy('earth', spot, sun, timeMs, EARTH_SHADOW_RADIUS_KM));
+  return lit.reduce((sum, share) => sum + share, 0) / spots.length;
 }

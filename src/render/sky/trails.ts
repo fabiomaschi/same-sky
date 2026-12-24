@@ -1,13 +1,14 @@
 import {
-  InstancedBufferAttribute, Mesh, Vector2, Vector3, type InstancedBufferGeometry, type ShaderMaterial,
+  InstancedBufferAttribute, Mesh, Vector3, type InstancedBufferGeometry, type ShaderMaterial,
 } from 'three';
 import { bodyOrientation } from '../../astro';
 import type { StarCatalog } from '../../data';
 import { DEG, rotate } from '../../core/vec';
 import type { FrameContext, SceneLayer } from '../layer';
+import { segmentGeometry, THICK_LINE_FRAGMENT, thickLineUniforms } from '../thick-line';
 import { skyConditions } from './conditions';
 import { HORIZON_FADE } from './glsl';
-import { LINE_FRAGMENT, LINE_VERTEX, segmentGeometry, setLineUniforms } from './lines';
+import { LINE_VERTEX, setLineUniforms } from './lines';
 import { disposeAll, ORDER, place, skyMaterial } from './material';
 import { starColors } from './stars';
 
@@ -63,7 +64,7 @@ const trailMaterial = (): ShaderMaterial => skyMaterial({
   blend: 'over',
   uniforms: {
     uPole: { value: new Vector3() }, uSweep: { value: 0 }, uLimit: { value: 6 },
-    uHalfWidth: { value: 1 }, uResolution: { value: new Vector2() },
+    ...thickLineUniforms(),
     uUp: { value: new Vector3() }, uBelowHorizon: { value: 1 },
   },
   vertexShader: /* glsl */ `
@@ -88,7 +89,7 @@ const trailMaterial = (): ShaderMaterial => skyMaterial({
       drawSegment(a, b);
     }`,
   fragmentShader: /* glsl */ `
-    ${LINE_FRAGMENT}
+    ${THICK_LINE_FRAGMENT}
     ${HORIZON_FADE}
     varying vec3 vDirection, vTint;
     varying float vAlpha;

@@ -7,13 +7,12 @@ import type { FrameContext, SceneLayer } from '../layer';
 import { RENDER_ORDER } from '../order';
 import { FRAGMENT_HEAD, VERTEX_HEAD } from './glsl';
 import { bodiesInView } from './in-view';
+import { honestOpacity, shadowGapKm, shadowWidening, type Caster, type ShadowPart } from './shadow-geometry';
 
-type Caster = 'earth' | 'moon';
-type Part = 'umbra' | 'penumbra';
 /** `atEnd`: share of the opacity left at the far end. */
 interface ConeLook { color: string; opacity: number; atEnd: number }
 
-const LOOK: Record<Part, ConeLook> = {
+const LOOK: Record<ShadowPart, ConeLook> = {
   // The very tip of the Moon's full shadow is what brushes the Earth, so it must stay visible.
   umbra: { color: '#ff8a4a', opacity: 0.34, atEnd: 0.5 },
   penumbra: { color: '#7fa0ff', opacity: 0.11, atEnd: 0 },
@@ -21,7 +20,7 @@ const LOOK: Record<Part, ConeLook> = {
 
 export class ShadowConesLayer implements SceneLayer {
   readonly object = new Group();
-  private readonly cones: { caster: Caster; part: Part; mesh: Mesh<PlaneGeometry, ShaderMaterial> }[] = [];
+  private readonly cones: { caster: Caster; part: ShadowPart; mesh: Mesh<PlaneGeometry, ShaderMaterial> }[] = [];
   /** x: 0..1 along the axis, y: 0..1 around it. */
   private readonly geometry = new PlaneGeometry(1, 1, 48, 96).translate(0.5, 0.5, 0);
 
@@ -43,15 +42,22 @@ export class ShadowConesLayer implements SceneLayer {
     const all = bodiesInView(ctx);
     for (const { caster, part, mesh } of this.cones) {
       const fromSun = sub(bodyPosition(caster, ctx.timeMs), apparentSunPosition(caster, ctx.timeMs));
-      const distance = length(fromSun), radius = BODIES[caster].radiusKm, sunRadius = BODIES.sun.radiusKm;
-      const umbraLength = radius * distance / (sunRadius - radius);
+      const sunDistance = length(fromSun), axis = normalize(fromSun);
+      const receiver = all[caster === 'earth' ? 'moon' : 'earth'];
+      const gap = (radiusKm: number): number =>
+        shadowGapKm(caster, part, axis, sunDistance, sub(receiver.offsetKm, all[caster].offsetKm), radiusKm);
+      const visibility = honestOpacity(gap(BODIES[receiver.id].radiusKm), gap(receiver.drawnRadiusKm));
+      mesh.visible = visibility > 0.01;
+
+      // Shadows keep their true size when bodies are enlarged: thickness decides whether they hit.
       const { uniforms } = mesh.material;
+      const umbraLength = -BODIES[caster].radiusKm / shadowWidening(caster, 'umbra', sunDistance);
       mesh.position.set(...all[caster].offsetKm);
-      uniforms.axis.value.set(...normalize(fromSun));
+      uniforms.axis.value.set(...axis);
       uniforms.lengthKm.value = part === 'umbra' ? umbraLength : umbraLength * 1.15;
-      // Enlarged bodies get equally thick shadows; lengths stay true, like all distances.
-      uniforms.startKm.value = radius * all[caster].scale;
-      uniforms.widening.value = (part === 'umbra' ? -(sunRadius - radius) : sunRadius + radius) / distance * all[caster].scale;
+      uniforms.startKm.value = BODIES[caster].radiusKm;
+      uniforms.widening.value = shadowWidening(caster, part, sunDistance);
+      uniforms.opacity.value = LOOK[part].opacity * visibility;
     }
   }
 

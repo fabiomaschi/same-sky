@@ -1,54 +1,24 @@
-import {
-  BufferAttribute, Color, InstancedBufferAttribute, InstancedBufferGeometry, Matrix3, Mesh, Vector2, Vector3,
-  type ShaderMaterial,
-} from 'three';
+import { Color, InstancedBufferAttribute, Matrix3, Mesh, Vector3, type InstancedBufferGeometry, type ShaderMaterial } from 'three';
 import type { Vec3 } from '../../core/types';
 import type { FrameContext } from '../layer';
+import {
+  segmentGeometry, setThickLineUniforms, THICK_LINE_FRAGMENT, THICK_LINE_VERTEX, thickLineUniforms,
+} from '../thick-line';
 import type { SkyConditions } from './conditions';
-import { HORIZON_FADE, SKY_PROJECTION } from './glsl';
+import { HORIZON_FADE } from './glsl';
 import { place, skyMaterial } from './material';
 
-/**
- * WebGL draws lines one pixel wide and jagged. Here every segment is a small rectangle, turned to
- * face the screen, with soft edges. The corner attribute is (0 | 1 along the segment, -1 | 1 across).
- */
+/** The shared thick line, moved to the celestial sphere: behind everything else. */
 export const LINE_VERTEX = /* glsl */ `
-${SKY_PROJECTION}
-attribute vec2 corner;
-uniform vec2 uResolution;   // device pixels
-uniform float uHalfWidth;   // device pixels
-varying float vAcross;
-
+${THICK_LINE_VERTEX}
 void drawSegment(vec3 a, vec3 b) {
   vec3 va = mat3(viewMatrix) * a, vb = mat3(viewMatrix) * b;
-  const float NEAR = -0.001;
-  if (va.z > NEAR && vb.z > NEAR) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  if (va.z > NEAR) va = mix(vb, va, (NEAR - vb.z) / (va.z - vb.z));
-  if (vb.z > NEAR) vb = mix(va, vb, (NEAR - va.z) / (vb.z - va.z));
-  vec4 pa = projectionMatrix * vec4(va, 1.0), pb = projectionMatrix * vec4(vb, 1.0);
-  vec2 along = (pb.xy / pb.w - pa.xy / pa.w) * uResolution;
-  along = length(along) > 1e-4 ? normalize(along) : vec2(1.0, 0.0);
-  float reach = uHalfWidth + 1.0;
-  vec4 p = corner.x < 0.5 ? pa : pb;
-  p.xy += corner.y * reach * vec2(-along.y, along.x) * 2.0 / uResolution * p.w;
-  p.z = p.w * 0.999999;
-  gl_Position = p;
-  vAcross = corner.y * reach;
+  vec2 cut;
+  if (!clipSegment(va, vb, cut)) { gl_Position = OUTSIDE; return; }
+  gl_Position = widenSegment(va, vb);
+  gl_Position.z = gl_Position.w * 0.999999;
 }
 `;
-export const LINE_FRAGMENT = /* glsl */ `
-uniform float uHalfWidth;
-varying float vAcross;
-float lineCoverage() { return clamp(uHalfWidth + 0.5 - abs(vAcross), 0.0, 1.0); }
-`;
-
-/** One rectangle, to be instanced once per segment. */
-export function segmentGeometry(): InstancedBufferGeometry {
-  const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('corner', new BufferAttribute(new Float32Array([0, -1, 1, -1, 1, 1, 0, 1]), 2));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  return geometry;
-}
 
 export interface SkyLinesOptions {
   color: string;
@@ -76,8 +46,7 @@ export class SkyLines {
       uniforms: {
         uColor: { value: new Color(options.color).convertLinearToSRGB() },
         uOpacity: { value: 1 },
-        uHalfWidth: { value: 1 },
-        uResolution: { value: new Vector2() },
+        ...thickLineUniforms(),
         uRotation: { value: this.rotation },
         uDash: { value: options.dashDeg ?? 0 },
         uUp: { value: new Vector3(0, 1, 0) },
@@ -97,7 +66,7 @@ export class SkyLines {
           drawSegment(a, b);
         }`,
       fragmentShader: /* glsl */ `
-        ${LINE_FRAGMENT}
+        ${THICK_LINE_FRAGMENT}
         ${HORIZON_FADE}
         uniform vec3 uColor;
         uniform float uOpacity, uDash;
@@ -157,8 +126,7 @@ export function setLineUniforms(
   material: ShaderMaterial, ctx: FrameContext, sky: SkyConditions, widthPx: number,
 ): void {
   const u = material.uniforms;
-  u.uHalfWidth.value = (widthPx * ctx.pixelRatio) / 2;
-  (u.uResolution.value as Vector2).set(ctx.width, ctx.height).multiplyScalar(ctx.pixelRatio);
+  setThickLineUniforms(u, ctx, widthPx);
   (u.uUp.value as Vector3).set(...sky.up);
   u.uBelowHorizon.value = sky.belowHorizon;
 }
