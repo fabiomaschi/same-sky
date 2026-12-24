@@ -38,13 +38,13 @@ export class TidesLayer implements SceneLayer {
     this.object.position.set(...earth.offsetKm);
     this.object.scale.setScalar(earth.drawnRadiusKm);
 
-    const shape = tideShape(ctx.timeMs), { uniforms } = this.water.material;
+    const shape = tideShape(ctx.timeMs), eye = eyeOf(ctx), { uniforms } = this.water.material;
     uniforms.opacity.value = opacity;
     for (const id of PULLS) {
       const { towards, crest } = shape[id];
       uniforms[id].value.set(...towards);
       uniforms[`${id}Crest`].value = crest;
-      const points = arrow(shape, id, earth.offsetKm);
+      const points = arrow(shape, id, eye);
       this.arrows[id].setPoints((i) => points[i]);
       this.arrows[id].update(ctx, 0.95 * opacity);
     }
@@ -63,7 +63,7 @@ export class TidesLayer implements SceneLayer {
     const { x, y, z } = new Vector3(0, -1.75, 0).applyQuaternion(ctx.camera.quaternion);
     return [
       // Above and below their arrows: at new Moon both point the same way.
-      ...PULLS.flatMap((id) => say(S.pullOf[id], tip(shape, id, earth.offsetKm), {
+      ...PULLS.flatMap((id) => say(S.pullOf[id], tip(shape, id, eyeOf(ctx)), {
         color: COLORS[id], priority: 126, sizePx: 12, align: 'center', offset: [0, id === 'moon' ? -17 : 17],
       })),
       ...water(S.highTide, shape.high), ...water(S.lowTide, shape.low),
@@ -92,21 +92,28 @@ function acrossOf({ towards }: Pull, earthOffset: Vec3): Vec3 {
   const across = cross(towards, normalize(earthOffset)), size = length(across);
   return size > 1e-3 ? scale(across, 1 / size) : normalize(cross(towards, [0, 1, 0]));
 }
-/** At new Moon both pull the same way. Then the arrows stand next to each other instead of on top of each other. */
-function sidestep({ moon, sun }: TideShape, id: 'moon' | 'sun', earthOffset: Vec3): Vec3 {
+/** What the arrows need to know about the picture: where the globe is, and which way is up. */
+interface Eye { earthOffset: Vec3; up: Vec3 }
+const eyeOf = (ctx: FrameContext): Eye => {
+  const { x, y, z } = new Vector3(0, 1, 0).applyQuaternion(ctx.camera.quaternion);
+  return { earthOffset: bodiesInView(ctx).earth.offsetKm, up: [x, y, z] };
+};
+/** At new Moon both pull the same way. Then the arrows stand next to each other, the Moon's above, like its label. */
+function sidestep({ moon, sun }: TideShape, id: 'moon' | 'sun', { earthOffset, up }: Eye): Vec3 {
   const together = smoothstep(Math.cos(14 * DEG), Math.cos(5 * DEG), dot(moon.towards, sun.towards));
-  return scale(acrossOf(moon, earthOffset), (id === 'moon' ? 0.09 : -0.09) * together);
+  const across = acrossOf(moon, earthOffset), upwards = dot(across, up) < 0 ? -1 : 1;
+  return scale(across, (id === 'moon' ? 0.09 : -0.09) * upwards * together);
 }
-const tip = (shape: TideShape, id: 'moon' | 'sun', earthOffset: Vec3): Vec3 => {
+const tip = (shape: TideShape, id: 'moon' | 'sun', eye: Eye): Vec3 => {
   const { towards, crest } = shape[id];
-  return add(sidestep(shape, id, earthOffset), scale(towards, surface(shape, towards) + 0.08 + ARROW * crest));
+  return add(sidestep(shape, id, eye), scale(towards, surface(shape, towards) + 0.08 + ARROW * crest));
 };
 
 /** Shaft, tip, and two barbs drawn in one go. The head lies flat to the eye. */
-function arrow(shape: TideShape, id: 'moon' | 'sun', earthOffset: Vec3): Vec3[] {
-  const { towards } = shape[id], end = tip(shape, id, earthOffset), side = acrossOf(shape[id], earthOffset);
+function arrow(shape: TideShape, id: 'moon' | 'sun', eye: Eye): Vec3[] {
+  const { towards } = shape[id], end = tip(shape, id, eye), side = acrossOf(shape[id], eye.earthOffset);
   const barb = (s: 1 | -1): Vec3 => add(end, scale(add(scale(towards, -1), scale(side, 0.55 * s)), 0.13));
-  return [add(sidestep(shape, id, earthOffset), scale(towards, surface(shape, towards) + 0.08)), end, barb(1), end, barb(-1)];
+  return [add(sidestep(shape, id, eye), scale(towards, surface(shape, towards) + 0.08)), end, barb(1), end, barb(-1)];
 }
 
 const waterMaterial = (): ShaderMaterial => new ShaderMaterial({
