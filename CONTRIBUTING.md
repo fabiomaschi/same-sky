@@ -7,7 +7,7 @@ something in the app is scientifically wrong or confusing, that is a bug: please
 
 - [Write a guided tour](docs/WRITING-TOURS.md), or improve the wording of one
 - Add a city or a Moon site in `src/data/`
-- Translate the interface: its text is in `src/ui/strings.ts`, the tours are in `src/tours/content/`
+- Improve the French, or add a language (see below)
 
 ## Working on the code
 
@@ -28,6 +28,16 @@ script needs Google Chrome; its header explains the format.
 ```sh
 npm run shot -- http://localhost:5173/ scenes.json .shots
 ```
+
+## Languages
+
+The app picks its language once, when the page loads. Add `?lang=fr` to the address to see the French.
+
+- Languages are listed in `src/core/i18n.ts`. In the code, `t({ en: '…', fr: '…' })` gives the text in the current one.
+- The text of the interface is in `src/ui/strings-en.ts` and `strings-fr.ts`, and the labels in the 3D picture are in
+  `src/render/strings.ts`. The type check fails when a translation is missing.
+- Tours carry both languages next to each other in `src/tours/content/`.
+- French addresses the reader as "vous".
 
 ## Before you open a pull request
 

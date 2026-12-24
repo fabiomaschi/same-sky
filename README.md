@@ -7,7 +7,11 @@ it does.
 ![Orion at the same moment over Paris, Libreville and Cape Town: upright, on its side, upside down](docs/images/same-stars.jpg)
 
 It began with a question at a family table: **do people in the north, at the equator and in the south see the same
-stars?** The app lets you find out for yourself, and then explains it.
+stars?** The app lets you find out for yourself, and then explains it. It speaks English and French.
+
+| Gold: the stars above the horizon of Paris. Blue: those hidden by the Earth | The same horizon, continued through the whole Milky Way |
+|---|---|
+| ![A ball of stars around the Earth, cut in two halves by a flat disc](docs/images/stars-horizon.jpg) | ![The Milky Way from outside, one side gold and the other blue](docs/images/stars-galaxy.jpg) |
 
 | The Moon's shadow near Iceland, 12 August 2026 | The same eclipse, 44 minutes later in Burgos, Spain |
 |---|---|
@@ -22,8 +26,14 @@ stars?** The app lets you find out for yourself, and then explains it.
 - **Control time:** from real time to a month per second, forwards or backwards, between the years 1600 and 2400.
 - **See eclipses happen:** shadows are computed from the real geometry, both from space and from the ground.
 - **Compare places** side by side, at the same moment.
-- **Take a guided tour:** why the Moon changes shape, how eclipses work, who sees which stars, why there are seasons,
-  and where we are in the Milky Way.
+- **Find** any constellation, planet or named star. The app turns towards it, or tells you when it rises, or that it
+  never does where you are.
+- **See the stars from outside:** which ones a place on Earth can see now, or ever, on a globe or at their real distances.
+- **Click a star** to learn how far away it is and when its light set out.
+- **Read the real numbers:** distance and speed of the Earth and the Moon, what makes today's tide strong or weak, and
+  how much sunlight a place gets over the year.
+- **Take a guided tour:** why the Moon changes shape, how eclipses work, who sees which stars, how far away they are,
+  why there are seasons, why the sea goes up and down, and where we are in the Milky Way.
 - **Share a link** to exactly what you are looking at.
 
 ## Run it
@@ -45,6 +55,10 @@ published values from NASA, JPL Horizons and the US Naval Observatory. Some thin
 
 - Very fast time moves in whole days when you stand on the ground, because a flashing sky can trigger seizures.
 - Planets are shown at their true size unless you enlarge them with the size slider. Distances are always true.
+- Star distances are measured values collected by Wikidata. About 3 in 100 are only roughly known or unknown, and the star's card
+  says so.
+- The tide numbers describe the pull of the Moon and the Sun. The real tide also depends on the shape of the coast: use
+  a local tide table before you go to the beach.
 - Stars do not drift over the centuries, and air does not bend light at the horizon, so sunrise is a few minutes off
   from almanacs.
 - Clouds, twilight colours and the landscape are illustrations.

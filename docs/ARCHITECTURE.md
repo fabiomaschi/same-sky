@@ -24,6 +24,12 @@ UI, a shared link and a test all steer the simulation in the same way.
 **Links are untrusted.** `src/core/url.ts` checks every field of a shared link. When you add a field to `SimState`,
 add its check there, or links will silently drop it.
 
+**One language per page load.** `src/core/i18n.ts` picks it from `?lang=`, the last choice or the browser, so any
+module can hold translated constants. Switching reloads the page and keeps the state, which travels in the link.
+
+**Flashing.** Standing under a daylit sky, days that pass faster than about two per second would flash. `stepsWholeDays()`
+in the store then moves time in whole days. Keep this when you touch time or the sky: flashes can trigger seizures.
+
 ## Public APIs
 
 ### `src/astro/index.ts`
@@ -71,6 +77,7 @@ loadConstellations(): Promise<Constellation[]>
   // { id; name; lines: Vec3[][] (unit, world frame); center: Vec3 }
 loadTideRecord(): Promise<{ station: string; latDeg; lonDeg; days: { ms: number; rangeM: number | null }[] }>
   // measured difference between high and low water, one year, NOAA
+searchSky(query, limit?): Promise<SkyMatch[]>                     // stars and constellations; any language, accents optional
 PLACES: Place[];  searchPlaces(query, limit?): Place[]
 MOON_SITES: { name; latDeg; lonDeg }[]
 TEXTURES: { earthDay, earthNight, earthClouds, moon, sun, mercury, ..., saturnRing, milkyWay }  // URLs
@@ -84,6 +91,9 @@ class View3D {
                                                  // stars cannot be loaded (drawing carries on)
   render(): void                                 // called once per animation frame
   flyTo(view: Viewpoint, opts?: { pane?: number; ms?: number }): Promise<void>
+  highlightConstellation(id: string | null): void
+  locate(target: { star: number } | { constellation: string }, pane?, marginPx?): TargetSpot | null
+                                                 // where it is on screen, or which way to turn
   dispose(): void
 }
 ```

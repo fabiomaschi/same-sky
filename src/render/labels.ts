@@ -123,10 +123,12 @@ export class LabelOverlay {
       const at = project(projection, l.direction);
       if (!at || at[0] < rect.x || at[1] < rect.y || at[0] > rect.x + rect.width || at[1] > rect.y + rect.height) continue;
       const wanted = l.sizePx ?? DEFAULT_SIZE;
-      // A long note in a narrow pane gets smaller letters rather than cut-off ones.
-      const size = Math.max(MIN_SIZE, Math.min(wanted, wanted * (rect.width - 8) / this.measure(l.text, wanted)));
-      const width = this.measure(l.text, size), height = size * 1.25;
-      const centered = l.align === 'center';
+      const centered = l.align === 'center', room = rect.width - 8;
+      // A long note in a narrow pane goes on two lines. If that is not enough, its letters get smaller.
+      const lines = centered && this.measure(l.text, wanted) > room ? halves(l.text) : [l.text];
+      const widest = (at: number): number => Math.max(...lines.map((line) => this.measure(line, at)));
+      const size = Math.max(MIN_SIZE, Math.min(wanted, wanted * room / widest(wanted)));
+      const width = widest(size), lineHeight = size * 1.25, height = lineHeight * lines.length;
       const [dx, dy] = l.offset ?? [centered ? 0 : 9, 0];
       let x = at[0] + dx - (centered ? width / 2 : 0);
       // Default labels switch sides at the right edge instead of being cut off.
@@ -138,11 +140,14 @@ export class LabelOverlay {
       if (boxes.some((b) => overlaps(b, box, 3)) || covered.some((c) => overlaps(c, box, 2))) continue;
       boxes.push(box);
       this.nextShown.add(key(l));
-      g.font = `${size}px ${FONT}`;
       g.strokeStyle = 'rgba(4, 6, 12, 0.8)';
-      g.strokeText(l.text, x, y);
       g.fillStyle = l.color;
-      g.fillText(l.text, x, y);
+      lines.forEach((line, i) => {
+        const lineX = x + (width - this.measure(line, size)) / 2, lineY = y + (i - (lines.length - 1) / 2) * lineHeight;
+        g.font = `${size}px ${FONT}`;
+        g.strokeText(line, lineX, lineY);
+        g.fillText(line, lineX, lineY);
+      });
     }
     g.restore();
     this.placed.push(...boxes);
@@ -158,6 +163,13 @@ export class LabelOverlay {
     }
     return width;
   }
+}
+
+/** Splits a text at the space nearest to its middle. */
+export function halves(text: string): string[] {
+  const middle = text.length / 2, before = text.lastIndexOf(' ', middle), after = text.indexOf(' ', middle);
+  const at = after < 0 || (before >= 0 && middle - before <= after - middle) ? before : after;
+  return at < 0 ? [text] : [text.slice(0, at), text.slice(at + 1)];
 }
 
 const contains = (r: PaneRect, [x, y]: readonly [number, number]): boolean =>

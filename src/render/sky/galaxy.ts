@@ -106,8 +106,9 @@ function ring(at: Vec3, ctx: FrameContext): Vec3[] {
   });
 }
 
+/** Low in the picture, but above the time bar of a phone. */
 const nearBottom = (ctx: FrameContext): Vec3 =>
-  normalize(add(cameraDirection(ctx), scale(cameraAxis(ctx, [0, 1, 0]), -0.68 * Math.tan((ctx.camera.fov / 2) * DEG))));
+  normalize(add(cameraDirection(ctx), scale(cameraAxis(ctx, [0, 1, 0]), -0.58 * Math.tan((ctx.camera.fov / 2) * DEG))));
 
 function particleGeometry(particles: Particles): BufferGeometry {
   const geometry = new BufferGeometry();
