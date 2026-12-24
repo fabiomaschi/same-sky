@@ -1,33 +1,7 @@
 /** L’interface en français. Style : clair et chaleureux, « vous », espaces insécables devant : ; ! ? et %. */
+import { a, de } from '../core/french';
 import type { Texts } from './strings-en';
 
-const VOWEL = /^[aeiouyàâäéèêëîïôöùûüœæ]|^h(?:el|ono|avre)/i;
-
-/** « de Paris », « d’Oslo », « du Caire », « du pôle Nord », « du Soleil ». */
-export function de(name: string): string {
-  if (/^le /i.test(name)) return `du ${name.slice(3)}`;
-  if (/^les /i.test(name)) return `des ${name.slice(4)}`;
-  const inside = insideSentence(name);
-  if (inside.startsWith('pôle ')) return `du ${inside}`;
-  if (inside.startsWith('base ')) return `de la ${inside}`;
-  if (/^(?:île|observatoire) /.test(inside)) return `de l’${inside}`;
-  return VOWEL.test(inside) ? `d’${inside}` : `de ${inside}`;
-}
-
-/** « à Paris », « au Caire », « au pôle Nord », « à la base Concordia ». */
-export function a(name: string): string {
-  if (/^le /i.test(name)) return `au ${name.slice(3)}`;
-  if (/^les /i.test(name)) return `aux ${name.slice(4)}`;
-  const inside = insideSentence(name);
-  if (inside.startsWith('pôle ')) return `au ${inside}`;
-  if (inside.startsWith('base ')) return `à la ${inside}`;
-  if (inside.startsWith('île ')) return `sur l’${inside}`;
-  if (inside.startsWith('observatoire ')) return `à l’${inside}`;
-  return `à ${inside}`;
-}
-
-/** Names that are common nouns lose their capital inside a sentence. */
-const insideSentence = (name: string): string => name.replace(/^(?:Pôle|Base|Île|Observatoire|Équateur|Ma|Milieu)(?= |$)/, (word) => word.toLowerCase());
 const capital = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
 /** Singular up to but not including 2. */
 const plural = (value: number, one: string, many: string): string => (Math.abs(value) < 2 ? one : many);
@@ -40,7 +14,7 @@ export const fr: Texts = {
   close: 'Fermer',
 
   nav: {
-    label: 'Principal',
+    label: 'Navigation principale',
     viewpoint: 'Changer de lieu',
     find: 'Chercher',
     reset: 'Réinitialiser',
@@ -65,7 +39,7 @@ export const fr: Texts = {
     seconds: (n, value) => `${n} ${plural(value, 'seconde', 'secondes')}`,
     minutes: (n, value) => `${n} ${plural(value, 'minute', 'minutes')}`,
     hours: (n, value) => `${n} ${plural(value, 'heure', 'heures')}`,
-    second: 's', minute: 'min', hour: 'h', day: 'jours', week: 'semaines', month: 'mois',
+    second: 's',
   },
   /** With hyphens that keep both halves on one line. */
   compass: ['nord', 'nord‑est', 'est', 'sud‑est', 'sud', 'sud‑ouest', 'ouest', 'nord‑ouest'],
@@ -84,6 +58,13 @@ export const fr: Texts = {
       '6 heures par seconde', '1 jour par seconde', '1 semaine par seconde', '1 mois par seconde',
     ],
     speedsShort: ['Temps réel', '1 min/s', '10 min/s', '1 h/s', '6 h/s', '1 jour/s', '1 sem./s', '1 mois/s'],
+    perSecondShort: {
+      minute: (n) => `${n} min/s`,
+      hour: (n) => `${n} h/s`,
+      day: (n, value) => `${n} ${plural(value, 'jour', 'jours')}/s`,
+      week: (n) => `${n} sem./s`,
+      month: (n) => `${n} mois/s`,
+    },
     perSecond: (amount) => `${amount} par seconde`,
     wholeDays: 'Jours entiers, même heure',
     wholeDaysHint: 'À cette vitesse, le jour et la nuit clignoteraient. Le temps avance donc par jours entiers, ce qui repose les yeux.',
@@ -130,7 +111,7 @@ export const fr: Texts = {
     locating: 'Recherche de votre position…',
     locationDenied: 'Votre navigateur n’a pas donné de position. Vous pouvez aussi chercher une ville proche.',
     myLocation: 'Ma position',
-    moonIntro: 'Posez-vous sur la Lune et regardez derrière vous. La Terre reste presque immobile dans le ciel, et elle a des phases, elle aussi.',
+    moonIntro: 'Posez-vous sur la Lune et cherchez la Terre. Elle reste presque immobile dans le ciel, et elle a des phases, elle aussi.',
     earthVisible: 'La Terre est dans le ciel',
     earthSometimes: 'La Terre s’y lève et s’y couche lentement',
     earthHidden: 'La Terre ne s’y lève jamais',
@@ -158,10 +139,10 @@ export const fr: Texts = {
     enlarged: (times) => `La Terre et la Lune, dessinées ${times} fois plus grandes`,
     galaxyTitle: 'La Voie lactée',
     galaxySubtitle: 'Vue de l’extérieur',
-    outsideSubtitle: 'Vue de l’extérieur',
+    outsideSubtitle: 'Ciel du dehors',
     freeTitle: 'Vol libre',
     freeSubtitle: 'Quelque part dans l’espace',
-    from: (distance) => `Vue à ${distance}`,
+    from: (distance) => `À ${distance}`,
     fromBody: (distance, body) => `à ${distance} ${de(body)}`,
     looking: (direction) => `Vers ${/^[eo]/.test(direction) ? 'l’' : 'le '}${direction}`,
     lookingUp: 'Vers le haut',
@@ -237,7 +218,7 @@ export const fr: Texts = {
     hereMoon: (place) => `Visible ${a(place)}`,
     herePartly: (place) => `${capital(a(place))}, on n’en voit que le début ou la fin`,
     fromCentre: 'La voir de là-bas',
-    fromPlace: (place) => `Voir depuis ${place}`,
+    fromPlace: (place) => `La voir ${de(place)}`,
     fromSpace: 'Voir depuis l’espace',
     withSpace: 'Comprendre, depuis l’espace',
     earlier: 'Avant',
@@ -271,12 +252,17 @@ export const fr: Texts = {
     inSky: (altitude, direction) => `${altitude} de hauteur, ${direction}`,
     rises: 'Lever', highest: 'Au plus haut', sets: 'Coucher',
     today: 'Aujourd’hui',
-    neverRises: 'Reste sous l’horizon', neverSets: 'Visible toute la journée',
-    lit: (percent) => `${percent} éclairée`,
+    neverRises: 'Reste sous l’horizon', neverSets: 'Reste au-dessus de l’horizon',
+    lit: (percent) => `éclairée à ${percent}`,
+    phases: {
+      'New Moon': 'Nouvelle lune', 'Waxing Crescent': 'Premier croissant', 'First Quarter': 'Premier quartier',
+      'Waxing Gibbous': 'Gibbeuse croissante', 'Full Moon': 'Pleine lune', 'Waning Gibbous': 'Gibbeuse décroissante',
+      'Last Quarter': 'Dernier quartier', 'Waning Crescent': 'Dernier croissant',
+    },
     phaseNow: 'Telle qu’on la voit ici, en ce moment',
     phaseNorth: 'Telle qu’on la voit de la moitié nord de la Terre',
     phaseSouth: 'Telle qu’on la voit de la moitié sud de la Terre',
-    phaseAlt: (phase, percent) => `Dessin de la Lune : ${phase}, ${percent} éclairée`,
+    phaseAlt: (phase, percent) => `Dessin de la Lune : ${phase}, éclairée à ${percent}`,
   },
 
   search: { results: (n) => `${n} ${plural(n, 'résultat', 'résultats')}` },
@@ -326,7 +312,7 @@ export const fr: Texts = {
       (south <= -90 ? `Au sud ${latitudeAfterDe(north)}`
         : north >= 90 ? `Au nord ${latitudeAfterDe(south)}` : `Entre ${latitude(south)} et ${latitude(north)}`),
     evenings: 'Meilleures soirées',
-    month: (month) => `Vers le mois ${VOWEL.test(month) ? 'd’' : 'de '}${month}`,
+    month: (month) => `Vers le mois ${de(month)}`,
     distance: 'Distance',
     distanceUnknown: 'Mal connue, ce que l’image ne peut pas montrer',
     lightLeft: 'Sa lumière est partie',
@@ -341,14 +327,14 @@ export const fr: Texts = {
     moreThan: (degrees) => `plus de ${degrees} °C`,
     heat: {
       hotter: (degrees, sun) => `Plus chaude que le Soleil : ${degrees} (Soleil : ${sun} °C)`,
-      similar: (degrees) => `Proche de celle du Soleil : ${degrees}`,
+      similar: (degrees) => `À peu près aussi chaude que le Soleil : ${degrees}`,
       cooler: (degrees, sun) => `Moins chaude que le Soleil : ${degrees} (Soleil : ${sun} °C)`,
     },
     brightness: 'Dans notre ciel',
     rank: (n) => (n === 1 ? 'L’étoile la plus brillante' : `La ${n}e étoile la plus brillante`),
     needs: {
-      city: 'Assez brillante pour se voir même en ville', town: 'Facile à voir depuis un petit bourg',
-      village: 'Demande un ciel sans lampadaires', dark: 'Demande un ciel très noir et de bons yeux',
+      city: 'Assez brillante pour se voir même en ville', town: 'Facile à voir depuis une petite ville',
+      village: 'Il faut un ciel sans lampadaires', dark: 'Il faut un ciel très noir et de bons yeux',
     },
     trueBrightness: 'Éclat réel',
     suns: (times) => (times === '1' ? 'À peu près celui du Soleil' : `Environ ${times} fois celui du Soleil`),
@@ -381,8 +367,8 @@ export const fr: Texts = {
     dome: 'Globe céleste', domeHint: 'Toutes les étoiles sur une même boule, comme on les voit de la Terre',
     space: 'Vraies distances', spaceHint: 'Chaque étoile aussi loin qu’elle l’est vraiment',
     frame: 'Ce qui bouge',
-    sweeps: 'L’horizon balaie', sweepsHint: 'Les étoiles sont immobiles, et l’horizon tourne avec la Terre',
-    level: 'L’horizon reste plat', levelHint: 'L’horizon est immobile, et les étoiles tournent autour',
+    sweeps: 'L’horizon tourne', sweepsHint: 'Les étoiles sont immobiles, et l’horizon tourne avec la Terre',
+    level: 'L’horizon est fixe', levelHint: 'L’horizon est immobile, et les étoiles tournent autour',
     zoomTo: 'Aux vraies distances, zoomer sur',
     zooms: { nearest: 'Les voisines', visible: 'Les visibles', galaxy: 'Voie lactée' },
     zoomHints: {
@@ -440,7 +426,7 @@ export const fr: Texts = {
       now: (distance) => `La Lune est à ${distance}`,
       nearest: 'Au plus près de la Terre', farthest: 'Au plus loin de la Terre',
       size: 'Taille de la Lune dans le ciel',
-      tilt: 'Inclinaison de son orbite sur la nôtre',
+      tilt: 'Inclinaison de son orbite par rapport à la nôtre',
       shape:
         'Dessinée sur un mètre de large, cette orbite serait plus étroite de 1,5 mm dans un sens, avec la Terre à 27 mm du milieu. '
         + 'Le Soleil la déforme sans arrêt : ces points changent donc d’un mois à l’autre.',
@@ -449,16 +435,16 @@ export const fr: Texts = {
       title: 'Qu’est-ce qui rend la marée forte ?',
       intro:
         'Deux fois par mois, à la nouvelle et à la pleine lune, le Soleil et la Lune tirent dans le même axe. Environ une fois par mois, '
-        + 'la Lune passe au plus près. Chaque ligne montre de combien cela renforce ou affaiblit l’attraction sur la mer, par rapport à la '
-        + 'moyenne. Vous pouvez afficher ou masquer chaque ligne.',
-      phase: 'Phase de la Lune', distance: 'Leur proximité', both: 'Les deux ensemble', measured: 'Marée mesurée à Boston',
+        + 'la Lune passe au plus près. Chaque courbe montre de combien cela renforce ou affaiblit l’attraction sur la mer, par rapport à la '
+        + 'moyenne. Vous pouvez afficher ou masquer chaque courbe.',
+      phase: 'Phase de la Lune', distance: 'Leur distance', both: 'Les deux ensemble', measured: 'Marée mesurée à Boston',
       average: 'moyenne', missing: 'pas cette année-là',
       showRecord: (year) => `Comparer avec les marées de ${year}`,
-      tableTitle: 'Entre la mer haute et la mer basse à Boston, en moyenne',
+      tableTitle: 'Entre marée haute et marée basse à Boston, en moyenne',
       rows: { spring: 'Vers la nouvelle et la pleine lune', neap: 'Vers les quartiers', near: 'Lune proche', far: 'Lune éloignée' },
       metres: (value) => `${value} m`,
       finding:
-        'Alors oui, la marée suit la phase de la Lune. Les lignes sont calculées pour un océan sans côtes, où la phase compte plus que la '
+        'Alors oui, la marée suit la phase de la Lune. Les courbes sont calculées pour un océan sans côtes, où la phase compte plus que la '
         + 'distance. À Boston, la marée mesurée dépend davantage de la distance. Les plus grandes marées arrivent quand les deux s’ajoutent.',
       note:
         'Ce que l’eau fait de cette attraction dépend de la forme de chaque côte et du fond de la mer, et elle réagit avec un ou deux '
@@ -467,7 +453,7 @@ export const fr: Texts = {
     sunlight: {
       title: (place) => `La lumière du Soleil ${a(place)} au fil de l’année`,
       chart: 'La lumière du Soleil au fil de l’année',
-      intro: 'En moyenne sur le jour et la nuit, avant d’entrer dans l’air. En tirets : ce que recevrait une Terre sur un cercle parfait.',
+      intro: 'Moyenne sur le jour et la nuit, au-dessus de l’atmosphère. En tirets : ce que recevrait une Terre sur un cercle parfait.',
       real: 'Vraie orbite', circle: 'Cercle parfait',
       times: (times) => `Le jour le plus ensoleillé reçoit ${times} fois plus de lumière que le plus sombre. C’est l’effet de l’axe penché.`,
       polar: 'En hiver, il n’y a plus du tout de lumière du Soleil pendant un temps. C’est l’effet de l’axe penché.',
@@ -494,10 +480,10 @@ export const fr: Texts = {
   },
 
   help: {
-    title: 'Comment se déplacer',
+    title: 'Mode d’emploi',
     mouse: 'Se déplacer',
     drag: ['Glisser', 'Regarder autour de soi, ou tourner autour d’une planète'],
-    wheel: ['Molette ou pincer', 'Zoomer, jusqu’au télescope'],
+    wheel: ['Molette ou pincement', 'Zoomer, jusqu’au télescope'],
     click: ['Cliquer', 'Choisir une étoile, une planète, la Lune ou le Soleil'],
     steer: ['W A S D, Q E', 'Diriger la caméra et zoomer au clavier (sur un clavier AZERTY : Z Q S D, A E)'],
     keys: 'Raccourcis clavier',

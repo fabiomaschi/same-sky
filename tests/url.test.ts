@@ -5,8 +5,9 @@ import { BODY_IDS, type BodyId, type SimState, type SurfaceView, type Viewpoint 
 import { decodeState, encodeState } from '../src/core/url';
 
 const radii = Object.fromEntries(BODY_IDS.map((id) => [id, BODIES[id].radiusKm])) as Record<BodyId, number>;
+const translated = () => 'translated';
 const link = (value: unknown) => '#s=' + encodeURIComponent(JSON.stringify(value));
-const decode = (value: unknown) => decodeState(link(value), radii);
+const decode = (value: unknown) => decodeState(link(value), radii, translated);
 
 const zurich: SurfaceView = {
   kind: 'surface', body: 'earth', latDeg: 47.4, lonDeg: 8.5, placeName: 'Zurich', lookAzDeg: 180, lookAltDeg: 30, fovDeg: 60,
@@ -27,12 +28,12 @@ describe('shareable links', () => {
   it('round-trip every kind of view', () => {
     for (const view of views) {
       const state: SimState = { ...defaultState(), panes: [{ id: 'main', title: 'Hi', view, layers: { ground: false } }] };
-      expect(decodeState(encodeState(state), radii)).toEqual(state);
+      expect(decodeState(encodeState(state), radii, translated)).toEqual(state);
     }
   });
 
   it('are rejected when a value has the wrong type', () => {
-    for (const hash of ['', '#', '#s=', '#s=%', '#s=null', '#s=[]', '#s=[]x']) expect(decodeState(hash, radii), hash).toBeNull();
+    for (const hash of ['', '#', '#s=', '#s=%', '#s=null', '#s=[]', '#s=[]x']) expect(decodeState(hash, radii, translated), hash).toBeNull();
     const bad: unknown[] = [
       { timeMs: 'soon' }, { timeMs: null }, { rate: 'fast' }, { bodyScale: 'big' }, { selected: 'pluto' }, { playing: 1 },
       { layers: { stars: 'yes' } }, { panes: [] }, { panes: [null] }, { panes: Array(9).fill({ id: 'a', view: orbit }) },
@@ -41,6 +42,7 @@ describe('shareable links', () => {
       withView({ ...zurich, body: 'pluto' }), withView({ ...zurich, track: 'pluto' }), withView({ ...zurich, latDeg: null }),
       withView({ kind: 'free', fovDeg: 50 }), withView({ ...views[3], orientation: [0, 0, 0, 0] }),
       withView({ ...views[3], positionKm: [1, 2] }), withView({ ...views[5], arrangement: 'cube' }), { selectedStar: 'Vega' },
+      { lang: 1 },
     ];
     for (const value of bad) expect(decode(value), JSON.stringify(value)).toBeNull();
   });
@@ -57,6 +59,14 @@ describe('shareable links', () => {
 
   it('select a body or a star, never both', () => {
     expect(decode({ selected: 'mars', selectedStar: 91262 })).toEqual({ selected: null, selectedStar: 91262 });
+  });
+
+  it('from another language get the names of ours, and lose their titles', () => {
+    const panes = [{ id: 'main', title: 'Zurich (sud)', view: zurich }, { id: 'pane-1', title: 'Vu de loin', view: orbit }];
+    const read = (lang?: string) => decode({ panes, lang })!.panes;
+    expect(read('fr')).toEqual([{ id: 'main', view: { ...zurich, placeName: 'translated' } }, { id: 'pane-1', view: orbit }]);
+    expect(read('en')).toEqual(panes);
+    expect(read()).toEqual(panes);
   });
 
   it('ignore fields nobody knows', () => {

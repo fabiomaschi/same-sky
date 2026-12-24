@@ -20,7 +20,7 @@ describe('speed steps', () => {
     expect(speedLabel(-3600)).toBe('1 hour per second');
     expect(speedLabel(7200)).toBe('2 h/s');
     expect(speedLabel(43_200)).toBe('12 h/s');
-    expect(speedLabel(1.6 * 604_800)).toBe('1.6 week/s');
+    expect(speedLabel(1.6 * 604_800)).toBe('1.6 weeks/s');
   });
 });
 

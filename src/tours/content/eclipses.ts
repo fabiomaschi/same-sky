@@ -77,7 +77,7 @@ export const eclipses: Tour = {
       title: t({ en: 'A wonderful coincidence', fr: 'Une merveilleuse coïncidence' }),
       text: t({
         en: 'How can the little Moon hide the giant Sun? The Sun is about **400 times wider** than the Moon, but it is also about **400 times farther away**.\n\nSo in our sky, both look the same size. Here they are over Paris on the same day, through the same telescope.\n\n**Try it tonight:** stretch out your arm. Your little finger easily covers the whole Moon!',
-        fr: 'Comment la petite Lune peut-elle cacher l’immense Soleil ? Il est environ **400 fois plus large**, mais aussi environ **400 fois plus loin**.\n\nDans notre ciel, ils ont donc la même taille. Les voici à Paris, dans le même télescope.\n\n**Essayez :** bras tendu, votre petit doigt cache toute la Lune !',
+        fr: 'Comment la petite Lune peut-elle cacher l’immense Soleil ? Il est environ **400 fois plus large**, mais aussi environ **400 fois plus loin**.\n\nDans notre ciel, ils paraissent donc de la même taille. Les voici à Paris, dans le même télescope.\n\n**Essayez :** bras tendu, votre petit doigt cache toute la Lune !',
       }),
       time: '2027-01-14T14:00:00Z',
       layout: 'columns',
@@ -107,7 +107,7 @@ export const eclipses: Tour = {
       title: t({ en: 'A tilted path', fr: 'Un chemin penché' }),
       text: t({
         en: 'The path of the Moon is **tilted by 5 degrees**. So most New Moons pass above or below the line from the Sun to the Earth.\n\nWe look from the Sun now. Watch the Moon pass in front, month after month: above, above, a bit lower… until it hits. That happens only about every six months. Without the tilt, there would be one at **every** New Moon.',
-        fr: 'Le chemin de la Lune est **penché de 5 degrés**. La plupart des nouvelles lunes passent donc au-dessus ou au-dessous de la ligne Soleil-Terre.\n\nNous regardons depuis le Soleil. Suivez la Lune, mois après mois : au-dessus, un peu plus bas… et elle touche ! Cela n’arrive que tous les six mois environ. Sans ce penchant, il y aurait une éclipse à **chaque** nouvelle lune.',
+        fr: 'Le chemin de la Lune est **penché de 5 degrés**. La plupart des nouvelles lunes passent donc au-dessus ou au-dessous de la ligne Soleil-Terre.\n\nNous regardons depuis le Soleil. Suivez la Lune, mois après mois : au-dessus, un peu plus bas… et elle touche ! Cela n’arrive que tous les six mois environ. Sans cette inclinaison, il y aurait une éclipse à **chaque** nouvelle lune.',
       }),
       rate: 5 * DAY,
       playing: true,
@@ -151,7 +151,7 @@ export const eclipses: Tour = {
       title: t({ en: 'Half of the world is watching', fr: 'La moitié du monde regarde' }),
       text: t({
         en: 'The same minute in **Nairobi**, **New Delhi** and **Sydney**: everybody sees the red Moon! It really is dark up there, so everyone who has the Moon in the sky can watch.\n\nThat is half of the Earth. A solar eclipse is different: you must stand in the small shadow yourself.\n\nAnd this one is only moonlight. You can safely watch it with your bare eyes, from start to end.',
-        fr: 'La même minute à **Nairobi**, **New Delhi** et **Sydney** : tout le monde voit la Lune rouge ! Il fait vraiment sombre là-haut : tous ceux qui ont la Lune dans leur ciel en profitent.\n\nC’est la moitié de la Terre. Pour une éclipse de Soleil, il faut être soi-même dans la petite ombre.\n\nEt ici, vous pouvez regarder à l’œil nu, sans danger, du début à la fin.',
+        fr: 'La même minute à **Nairobi**, **New Delhi** et **Sydney** : tout le monde voit la Lune rouge ! Il fait vraiment sombre là-haut : tous ceux qui ont la Lune dans leur ciel en profitent.\n\nC’est la moitié de la Terre. Pour une éclipse de Soleil, il faut être soi-même dans la petite ombre.\n\nUne éclipse de Lune, elle, se regarde à l’œil nu, sans danger, du début à la fin.',
       }),
       playing: false,
       layout: 'columns',

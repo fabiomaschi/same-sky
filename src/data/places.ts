@@ -233,6 +233,7 @@ const FRENCH: Record<string, string> = {
   'Addis Ababa': 'Addis-Abeba', 'Dar es Salaam': 'Dar es Salam', 'Cape Town': 'Le Cap', Montreal: 'Montréal',
   'Washington, D.C.': 'Washington', Havana: 'La Havane', 'Mexico City': 'Mexico', 'Guatemala City': 'Guatemala',
   'Panama City': 'Panama', Brasília: 'Brasilia', Asunción: 'Asuncion', 'Easter Island': 'Île de Pâques',
+  Galápagos: 'Les Galápagos', Bogotá: 'Bogota', Adelaide: 'Adélaïde', Ushuaia: 'Ushuaïa',
 
   // Countries and regions
   'Arctic Ocean': 'Océan Arctique', Antarctica: 'Antarctique', 'Svalbard, Norway': 'Svalbard, Norvège',

@@ -45,7 +45,7 @@ export const moonPhases: Tour = {
       title: t({ en: 'Walk around it', fr: 'Faisons le tour' }),
       text: t({
         en: 'Now we fly around the Moon. Nothing happens to the Moon itself, but its bright part shrinks to a **crescent**. Only our place has changed!\n\n**Try it:** drag the Moon to turn it from a thin crescent into a full Moon and back.',
-        fr: 'Maintenant, nous tournons autour de la Lune. Rien ne change sur la Lune elle-même, mais sa partie brillante se réduit à un **croissant**. C’est seulement nous qui avons bougé !\n\n**Essayez :** faites glisser la Lune pour passer d’un fin croissant à la pleine lune, et retour.',
+        fr: 'Maintenant, nous tournons autour de la Lune. Rien ne change sur la Lune elle-même, mais sa partie brillante se réduit à un **croissant**. C’est seulement nous qui avons bougé !\n\n**Essayez :** faites glisser la Lune pour passer d’un fin croissant à la pleine lune, et inversement.',
       }),
       panes: [{ id: 'main', view: around('moon', 8_000, 142, 0) }],
       transitionMs: 6000,
@@ -140,7 +140,7 @@ export const moonPhases: Tour = {
       title: t({ en: 'Same Moon, three places', fr: 'Une même Lune, trois villes' }),
       text: t({
         en: 'The same evening in three cities. In **Paris**, the bright edge is on the right. In **Libreville**, near the equator, the Moon lies like a boat. In **Cape Town**, the bright edge is on the left.\n\nThe phase is the same for everyone. Only the picture is tilted, because the people are standing at different angles on the round Earth!',
-        fr: 'Le même soir, dans trois villes. À **Paris**, le bord brillant est à droite. À **Libreville**, près de l’équateur, la Lune est couchée comme une barque. Au **Cap**, le bord brillant est à gauche.\n\nLa phase est la même pour tout le monde. Seule l’image est penchée, car sur la Terre ronde, chacun se tient sous un autre angle !',
+        fr: 'Le même soir, dans trois villes. À **Paris**, le bord brillant est à droite. À **Libreville**, près de l’équateur, la Lune est couchée comme une barque. Au **Cap**, le bord brillant est à gauche.\n\nLa phase est la même pour tout le monde. Seule l’image est penchée, car sur la Terre ronde, chacun est penché autrement !',
       }),
       time: '2027-12-04T18:20:00Z',
       playing: false,

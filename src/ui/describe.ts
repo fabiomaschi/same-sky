@@ -1,6 +1,6 @@
 /** Viewpoints in words. */
 import { BODIES } from '../astro';
-import { locale } from '../core/i18n';
+import { dateText, locale } from '../core/i18n';
 import type { Pane, Viewpoint } from '../core/types';
 import { compassPoint, formatDistance } from './format';
 import { S } from './strings';
@@ -39,5 +39,5 @@ export function formatDate(ms: number, timeZone: string, options: Intl.DateTimeF
   const key = `${timeZone}|${JSON.stringify(options)}`;
   let format = dateFormats.get(key);
   if (!format) dateFormats.set(key, format = new Intl.DateTimeFormat(locale, { ...options, timeZone }));
-  return format.format(ms);
+  return dateText(format.format(ms));
 }

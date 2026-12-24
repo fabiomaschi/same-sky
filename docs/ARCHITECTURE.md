@@ -26,6 +26,7 @@ add its check there, or links will silently drop it.
 
 **One language per page load.** `src/core/i18n.ts` picks it from `?lang=`, the last choice or the browser, so any
 module can hold translated constants. Switching reloads the page and keeps the state, which travels in the link.
+Links name their language: place names from another one are looked up again by their coordinates (`localName()` in `src/ui`).
 
 **Flashing.** Standing under a daylit sky, days that pass faster than about two per second would flash. `stepsWholeDays()`
 in the store then moves time in whole days. Keep this when you touch time or the sky: flashes can trigger seizures.

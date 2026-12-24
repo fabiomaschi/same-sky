@@ -49,7 +49,7 @@ export const starDistances: Tour = {
       title: t({ en: 'Neighbours and old light', fr: 'Des voisines et de la vieille lumière' }),
       text: t({
         en: 'Close to home. **Alpha Centauri**, also called Rigil Kentaurus, is the nearest bright star. Even its light needs more than **four years** to reach us.\n\nThe orange star **Arcturus** is 37 light years away. The light that arrives now left it 37 years ago, in 1990. Were you born yet? Looking at the stars means looking into the **past**.',
-        fr: 'Tout près de chez nous. **Alpha du Centaure**, aussi appelée Rigil Kentaurus, est la plus proche des étoiles brillantes. Même sa lumière met plus de **quatre ans** à nous parvenir.\n\nL’étoile orange **Arcturus** est à 37 années-lumière. La lumière qui arrive maintenant l’a quittée il y a 37 ans, en 1990. Étiez-vous déjà né ? Regarder les étoiles, c’est regarder dans le **passé**.',
+        fr: 'Tout près de chez nous. **Alpha du Centaure**, aussi appelée Rigil Kentaurus, est la plus proche des étoiles brillantes. Même sa lumière met plus de **quatre ans** à nous parvenir.\n\nL’étoile orange **Arcturus** est à 37 années-lumière. La lumière qui arrive maintenant l’a quittée il y a 37 ans, en 1990. Étiez-vous déjà au monde ? Regarder les étoiles, c’est regarder dans le **passé**.',
       }),
       panes: [{ id: 'main', title: t({ en: 'The nearest stars and the horizon of Paris', fr: 'Les étoiles les plus proches et l’horizon de Paris' }), view: starsAround(PARIS, { arrangement: 'space', distanceLy: 40, azimuthDeg: 60, elevationDeg: 5 }) }],
       transitionMs: 4000,

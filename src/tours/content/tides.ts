@@ -76,7 +76,7 @@ export const tides: Tour = {
       title: t({ en: 'Half Moon: small tides', fr: 'Demi-lune : petites marées' }),
       text: t({
         en: 'One week later, we see half a Moon. Now the Moon and the Sun pull **across each other**. The Sun fills the valleys between the bulges of the Moon, and the sea goes up and down much less.\n\nThis is a **neap tide**. So yes: the tide really follows the phase of the Moon. But that is not the whole story…',
-        fr: 'Une semaine plus tard, nous voyons une demi-lune. La Lune et le Soleil tirent maintenant **en croix**. Le Soleil remplit les creux entre les renflements de la Lune, et la mer monte et descend bien moins.\n\nCe sont les marées de **morte-eau**. Alors oui : la marée suit vraiment la phase de la Lune. Mais l’histoire ne s’arrête pas là…',
+        fr: 'Une semaine plus tard, nous voyons une demi-lune. La Lune et le Soleil tirent maintenant **à angle droit**. Le Soleil remplit les creux entre les renflements de la Lune, et la mer monte et descend bien moins.\n\nCe sont les marées de **morte-eau**. Alors oui : la marée suit vraiment la phase de la Lune. Mais l’histoire ne s’arrête pas là…',
       }),
       rate: 0.8 * DAY,
       playing: true,
@@ -86,7 +86,7 @@ export const tides: Tour = {
       title: t({ en: 'Near Moon, far Moon', fr: 'Lune proche, Lune lointaine' }),
       text: t({
         en: 'The path of the Moon is not a perfect circle. Once a month it comes close, sometimes to 356,000 km. Two weeks later it is far away, up to 407,000 km.\n\nThat sounds like little, but the tides are very sensitive to it: the nearest Moon raises the sea up to **half as much again** as the farthest one.',
-        fr: 'Le chemin de la Lune n’est pas un cercle parfait. Une fois par mois, elle s’approche, parfois jusqu’à 356 000 km. Deux semaines plus tard, elle est loin, jusqu’à 407 000 km.\n\nCela paraît peu, mais les marées y sont très sensibles : au plus près, la Lune soulève la mer jusqu’à **moitié plus** qu’au plus loin.',
+        fr: 'Le chemin de la Lune n’est pas un cercle parfait. Une fois par mois, elle s’approche, parfois jusqu’à 356 000 km. Deux semaines plus tard, elle est loin, jusqu’à 407 000 km.\n\nCela paraît peu, mais les marées y sont très sensibles : au plus près, la Lune peut soulever la mer **une fois et demie aussi haut** qu’au plus loin.',
       }),
       time: '2027-08-02T06:00:00Z',
       rate: 1.4 * DAY,
@@ -98,7 +98,7 @@ export const tides: Tour = {
       title: t({ en: 'What the sea really does', fr: 'Ce que fait vraiment la mer' }),
       text: t({
         en: 'We checked with one year of measurements from the harbour of **Boston** in America. Near New and Full Moon, the sea rose by 3.15 metres on average, near the half Moons by only 2.41.\n\nBut with a near Moon it was 3.48 metres, and with a far Moon 2.41. So in Boston, the distance counts even **more** than the phase! On the Atlantic coast of Europe, it is the other way round.',
-        fr: 'Vérifions avec un an de mesures dans le port de **Boston**, en Amérique. Vers la nouvelle et la pleine lune, la mer montait en moyenne de 3,15 mètres, vers les demi-lunes de 2,41 seulement.\n\nMais avec une Lune proche, c’était 3,48 mètres, et avec une Lune lointaine 2,41. À Boston, la distance compte donc encore **plus** que la phase ! Sur la côte atlantique de l’Europe, c’est l’inverse.',
+        fr: 'Vérifions avec un an de mesures dans le port de **Boston**, en Amérique. Vers la nouvelle et la pleine lune, la mer montait en moyenne de 3,15 mètres, et de 2,41 mètres seulement vers les demi-lunes.\n\nMais avec une Lune proche, c’était 3,48 mètres, et avec une Lune lointaine 2,41. À Boston, la distance compte donc encore **plus** que la phase ! Sur la côte atlantique de l’Europe, c’est l’inverse.',
       }),
       playing: false,
     },

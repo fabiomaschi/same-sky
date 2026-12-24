@@ -5,6 +5,8 @@
  * To add a language: add it to LANGUAGES, then run `npm run typecheck`, which lists the interface texts that are
  * missing. Texts written with `t()` fall back to English until someone translates them.
  */
+import { firstOfMonth } from './french';
+
 export const LANGUAGES = {
   en: { name: 'English', locale: 'en-GB' },
   fr: { name: 'Français', locale: 'fr-FR' },
@@ -34,6 +36,9 @@ function detect(): Language {
 export const language: Language = detect();
 /** For Intl: dates, numbers, lists and sorting. */
 export const locale: string = LANGUAGES[language].locale;
+
+/** Corrects a date written by Intl. */
+export const dateText = (date: string): string => (language === 'fr' ? firstOfMonth(date) : date);
 
 /** `hash` is the state to come back to (see core/url.ts). */
 export function switchLanguage(to: Language, hash: string): void {

@@ -10,6 +10,7 @@ import { icon } from './icons';
 import { createZoomSlider } from './look';
 import { activeView, nearestPlace, type Spot } from './observer';
 import type { Panel } from './panels';
+import { SAME_PLACE_KM } from './place-names';
 import {
   arrange, EARTH_AND_MOON, earthFromMoonSite, homeOf, INNER_PLANETS, MILKY_WAY, outsideFor, outsideView, SOLAR_SYSTEM, standAt,
   standOnMoon,
@@ -142,7 +143,7 @@ function coordinateForm(go: (spot: Spot) => void): HTMLElement {
       if (latDeg === null) { lat.focus(); return; }
       if (lonDeg === null) { lon.focus(); return; }
       const near = nearestPlace(latDeg, lonDeg);
-      go({ name: near.km < 15 ? near.place.name : formatLatLon(latDeg, lonDeg), latDeg, lonDeg });
+      go({ name: near.km < SAME_PLACE_KM ? near.place.name : formatLatLon(latDeg, lonDeg), latDeg, lonDeg });
     },
   },
   h('h3', {}, {}, S.view.coordinates), latField, lonField,

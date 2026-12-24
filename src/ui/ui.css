@@ -450,6 +450,12 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
   .look-strip .zoom { grid-template-columns: auto 170px 200px; }
 }
 
+@media (max-width: 1500px) {
+  /* French words are longer. Short ones here leave room for the name of the place. */
+  .nav-button:lang(fr) .long { display: none; }
+  .nav-button:lang(fr) .short { display: inline; }
+}
+
 @media (max-width: 1180px) {
   .nav-button .long { display: none; }
   .nav-button .short { display: inline; }
@@ -476,7 +482,8 @@ legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; colo
 
   .topbar { gap: 4px; padding: 6px 4px 20px var(--edge); }
   .here { flex: 1; gap: 4px; padding: 0 4px; margin-left: -4px; }
-  .here-title { font-size: 19px; }
+  .here-title { display: -webkit-box; font-size: 15px; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .here-subtitle { font-size: 12px; }
   .here-change { min-height: 36px; margin: 0; padding: 0 5px; }
   .here-change-text, .wide-only { display: none; }
   .narrow-only { display: flex !important; }

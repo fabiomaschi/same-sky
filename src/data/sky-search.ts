@@ -122,7 +122,7 @@ function buildIndex(stars: StarCatalog, constellations: Constellation[]): Entry[
     const label = pick(names), weight = -5;
     if (typeof target === 'string') {
       const { id, localName } = byId.get(target)!;
-      const where = detail ? pick(detail) : t({ en: `Part of ${localName}`, fr: `Dans la constellation : ${localName}` });
+      const where = detail ? pick(detail) : t({ en: `Part of ${localName}`, fr: `Dans la constellation « ${localName} »` });
       return { match: { type: 'constellation', id, label, detail: where }, keys, weight };
     }
     const star = starIndexByHip(stars, target);

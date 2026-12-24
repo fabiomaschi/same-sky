@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { TEXTS } from '../../src/render/strings';
 
+/** These take the name of a place, so a number makes no sense. */
+const ABOUT_PLACES = ['.horizonOf', '.horizonFromBelow', '.upIn'];
+
 /** Every text with its path. Functions are tried with a value that shows up in the result. */
 function texts(node: unknown, path = ''): [path: string, text: string][] {
   if (typeof node === 'string') return [[path, node]];
-  if (typeof node === 'function') return [1, 2500, 'Le Caire'].map((value) => [`${path}(${value})`, (node as (...v: unknown[]) => string)(value, 384_400, 0)]);
+  const values = ABOUT_PLACES.includes(path) ? ['Le Caire', 'Oslo'] : [1, 2500, 'Le Caire'];
+  if (typeof node === 'function') return values.map((value) => [`${path}(${value})`, (node as (...v: unknown[]) => string)(value, 384_400, 0)]);
   return Object.entries(node as object).flatMap(([key, value]) => texts(value, `${path}.${key}`));
 }
 
@@ -30,5 +34,7 @@ describe('texts in the scene', () => {
   it('contracts the article of a place', () => {
     expect(TEXTS.fr.upIn('Le Caire')).toBe('Vers le haut, au Caire');
     expect(TEXTS.fr.upIn('Paris')).toBe('Vers le haut, à Paris');
+    expect(TEXTS.fr.horizonOf('Pôle Nord')).toBe('Horizon du pôle Nord');
+    expect(TEXTS.fr.horizonFromBelow('Oslo')).toBe('Horizon d’Oslo, vu d’en dessous');
   });
 });

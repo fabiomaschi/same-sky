@@ -92,7 +92,7 @@ export const seasons: Tour = {
       title: t({ en: 'Does the distance change anything?', fr: 'La distance compte-t-elle ?' }),
       text: t({
         en: 'A little. In January, the Earth as a whole gets **7% more** sunlight than in July. But look what the tilt does: a June day brings Paris **five times** as much sunlight as a December day. The tilt wins easily.\n\nThe distance does change the calendar. Far from the Sun, the Earth travels more slowly, so the northern summer lasts almost **five days longer** than the northern winter.',
-        fr: 'Un peu. En janvier, la Terre entière reçoit **7 % de lumière en plus** qu’en juillet. Mais à Paris, une journée de juin apporte **cinq fois** plus de lumière qu’une journée de décembre. L’inclinaison gagne !\n\nLa distance change aussi le calendrier : loin du Soleil, la Terre avance plus lentement, et l’été du nord dure presque **cinq jours de plus** que son hiver.',
+        fr: 'Un peu. En janvier, la Terre entière reçoit **7 % de lumière en plus** qu’en juillet. Mais à Paris, une journée de juin apporte **cinq fois** plus de lumière qu’une journée de décembre. L’inclinaison gagne !\n\nLa distance change aussi le calendrier : loin du Soleil, la Terre avance plus lentement, et l’été de l’hémisphère Nord dure presque **cinq jours de plus** que l’hiver.',
       }),
       rate: 11 * DAY,
       playing: true,

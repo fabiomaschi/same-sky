@@ -83,7 +83,9 @@ function createSkyBall() {
         // Next to the highest point of the path, outside the ball.
         const [x, y] = a[1] < b[1] ? a : b;
         setAttr(label, 'x', (x * 1.07 + Math.sign(x) * 2).toFixed(1));
-        setAttr(label, 'y', (y * 1.07 + 3).toFixed(1));
+        // Near the horizon it moves up or down, to leave room for the letter of the compass.
+        const besideLetter = Math.abs(y * 1.07) < 13;
+        setAttr(label, 'y', (besideLetter ? 4 + (y < 0 ? -14 : 14) : y * 1.07 + 3).toFixed(1));
         setAttr(label, 'text-anchor', Math.abs(x) < 12 ? 'middle' : x > 0 ? 'start' : 'end');
       }
       setAttr(el, 'aria-label', S.stars.diagram(latitudeName(latDeg)));

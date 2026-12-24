@@ -1,4 +1,5 @@
 /** The interface in English, and the model for every other language: see strings.ts. */
+import type { MoonPhaseName } from '../astro';
 import type { BodyId, Layers } from '../core/types';
 
 export interface Latitudes { south: number; north: number }
@@ -42,7 +43,7 @@ export const en = {
     seconds: (n: string, _value: number) => `${n} seconds`,
     minutes: (n: string, _value: number) => `${n} minutes`,
     hours: (n: string, _value: number) => `${n} hours`,
-    second: 's', minute: 'min', hour: 'h', day: 'days', week: 'weeks', month: 'months',
+    second: 's',
   },
   compass: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
   compassShort: { north: 'N', east: 'E', south: 'S', west: 'W' },
@@ -60,6 +61,14 @@ export const en = {
       '6 hours per second', '1 day per second', '1 week per second', '1 month per second',
     ],
     speedsShort: ['Real time', '1 min/s', '10 min/s', '1 h/s', '6 h/s', '1 day/s', '1 week/s', '1 month/s'],
+    /** Speeds in between the steps above. */
+    perSecondShort: {
+      minute: (n: string, _value: number) => `${n} min/s`,
+      hour: (n: string, _value: number) => `${n} h/s`,
+      day: (n: string, value: number) => `${n} ${value === 1 ? 'day' : 'days'}/s`,
+      week: (n: string, value: number) => `${n} ${value === 1 ? 'week' : 'weeks'}/s`,
+      month: (n: string, value: number) => `${n} ${value === 1 ? 'month' : 'months'}/s`,
+    },
     perSecond: (amount: string) => `${amount} per second`,
     wholeDays: 'Whole days, same hour',
     wholeDaysHint: 'At this speed, day and night would flash by. Time moves in whole days instead, which is easier on the eyes.',
@@ -248,6 +257,11 @@ export const en = {
     today: 'Today',
     neverRises: 'Stays below the horizon', neverSets: 'Stays up all day',
     lit: (percent: string) => `${percent} lit`,
+    phases: {
+      'New Moon': 'New Moon', 'Waxing Crescent': 'Waxing Crescent', 'First Quarter': 'First Quarter',
+      'Waxing Gibbous': 'Waxing Gibbous', 'Full Moon': 'Full Moon', 'Waning Gibbous': 'Waning Gibbous',
+      'Last Quarter': 'Last Quarter', 'Waning Crescent': 'Waning Crescent',
+    } satisfies Record<MoonPhaseName, string>,
     phaseNow: 'As it hangs in the sky here, right now',
     phaseNorth: 'As seen from the northern half of the Earth',
     phaseSouth: 'As seen from the southern half of the Earth',

@@ -1,5 +1,6 @@
 /** Constellation figures in three dimensions. On the ball they look as from the Earth; in space they fall apart. */
 import { Color, Group, InstancedBufferAttribute, Mesh, ShaderMaterial, type InstancedBufferGeometry } from 'three';
+import { language } from '../../core/i18n';
 import type { Constellation, StarCatalog } from '../../data';
 import type { Vec3 } from '../../core/types';
 import { add, dot, scale } from '../../core/vec';
@@ -54,7 +55,8 @@ export class FiguresLayer implements SceneLayer {
       const middle = middleOf(lines, stage);
       const veiled = isBehindPlane(stage, middle) || (stage.spread < 0.5 && dot(middle, stage.earth) > 0);
       return [{
-        text: highlighted ? c.localName : c.name, direction: directionTo(stage, middle), align: 'center' as const,
+        // English speakers use the Latin names, French speakers their own.
+        text: highlighted || language === 'fr' ? c.localName : c.name, direction: directionTo(stage, middle), align: 'center' as const,
         ...(highlighted ? { color: '#ffffff', priority: 110, sizePx: 15 } : { color: veiled ? '#5f6f94' : '#9fb4e4', priority: veiled ? 15 : 40, sizePx: 11 }),
       }];
     });

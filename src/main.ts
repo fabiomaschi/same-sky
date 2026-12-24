@@ -7,7 +7,7 @@ import { BODY_IDS, type BodyId } from './core/types';
 import { decodeState } from './core/url';
 import { View3D } from './render';
 import { TourPlayer } from './tours';
-import { mountUI } from './ui';
+import { localName, mountUI } from './ui';
 
 document.title = APP_NAME;
 document.documentElement.lang = language;
@@ -16,7 +16,7 @@ const root = document.querySelector<HTMLElement>('#ui')!;
 const radiiKm = Object.fromEntries(BODY_IDS.map((id) => [id, BODIES[id].radiusKm])) as Record<BodyId, number>;
 
 const base = defaultState();
-const shared = decodeState(location.hash, radiiKm);
+const shared = decodeState(location.hash, radiiKm, localName);
 const store = new Store({ ...base, ...shared, layers: { ...base.layers, ...shared?.layers } });
 const view = createView();
 const player = new TourPlayer(store, view);
@@ -24,7 +24,7 @@ mountUI(root, { store, view, player });
 
 // Opening a shared link in a tab that already runs the app only changes the hash.
 addEventListener('hashchange', () => {
-  const link = decodeState(location.hash, radiiKm);
+  const link = decodeState(location.hash, radiiKm, localName);
   if (!link) return;
   player.stop();
   store.set({ ...link, layers: { ...base.layers, ...link.layers } });

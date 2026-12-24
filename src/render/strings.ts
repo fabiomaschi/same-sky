@@ -1,13 +1,14 @@
 /** Everything written into the scene. Names of bodies, places, stars and constellations come with their data. */
 import type { OrbitingBody } from '../astro';
-import { locale, pick } from '../core/i18n';
+import { a, de } from '../core/french';
+import { dateText, locale, pick } from '../core/i18n';
 
 /** Light years, km and so on: digits grouped as the language does it. */
 const digits = (value: number): string => value.toLocaleString(locale);
 
 const million = (km: number): string => (km / 1e6).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const hundreds = (km: number): string => digits(Math.round(km / 100) * 100);
-const date = (ms: number): string => new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const date = (ms: number): string => dateText(new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
 const dated = (text: string, ms: number | null): string => (ms === null ? text : `${text} (${date(ms)})`);
 
 const en = {
@@ -59,10 +60,6 @@ const en = {
   couldNotLoad: { stars: 'Could not load the star catalogue.', constellations: 'Could not load the constellations.' },
 };
 
-/** "à Paris", but "au Caire" and "aux Sables-d’Olonne". */
-const at = (place: string): string =>
-  (/^Le /.test(place) ? `au ${place.slice(3)}` : /^Les /.test(place) ? `aux ${place.slice(4)}` : `à ${place}`);
-
 const fr: typeof en = {
   compass: ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
   compassLetters: { north: 'N', east: 'E', south: 'S', west: 'O' },
@@ -100,9 +97,9 @@ const fr: typeof en = {
   },
   visibleStarsBubble: 'Toutes les étoiles visibles sans télescope',
 
-  horizonOf: (place) => `Horizon\u00a0: ${place}`,
-  horizonFromBelow: (place) => `Horizon vu d’en dessous\u00a0: ${place}`,
-  upIn: (place) => `Vers le haut, ${at(place)}`,
+  horizonOf: (place) => `Horizon ${de(place)}`,
+  horizonFromBelow: (place) => `Horizon ${de(place)}, vu d’en dessous`,
+  upIn: (place) => `Vers le haut, ${a(place)}`,
   symbolicEarth: 'Terre (pas à l’échelle)',
   lightYears: (ly) => `${digits(ly)} ${ly < 2 ? 'année-lumière' : 'années-lumière'}`,
   alwaysUp: 'Toujours visibles',

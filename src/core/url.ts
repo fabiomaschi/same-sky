@@ -4,24 +4,39 @@
  * Links come from strangers, so nothing in them is trusted. A value of the wrong type rejects the link;
  * a number outside its range is brought back into it.
  */
+import { language } from './i18n';
 import { clampTime } from './store';
 import {
   BODY_IDS, DEFAULT_LAYERS,
-  type BodyId, type Layers, type Layout, type Pane, type Quat, type SimState, type Vec3, type Viewpoint,
+  type BodyId, type Layers, type Layout, type Pane, type Quat, type SimState, type StarsView, type SurfaceView, type Vec3,
+  type Viewpoint,
 } from './types';
 
 const KEYS = ['timeMs', 'playing', 'rate', 'layout', 'panes', 'activePane', 'layers', 'bodyScale', 'selected', 'selectedStar'] as const;
 
 export function encodeState(state: Readonly<SimState>): string {
   const picked = Object.fromEntries(KEYS.map((k) => [k, state[k]]));
-  return '#s=' + encodeURIComponent(JSON.stringify(picked));
+  return '#s=' + encodeURIComponent(JSON.stringify({ ...picked, lang: language }));
 }
 
-/** Returns null for anything malformed. `radiiKm` keeps orbiting cameras out of the inside of bodies. */
-export function decodeState(hash: string, radiiKm: Readonly<Record<BodyId, number>>): Partial<SimState> | null {
+/** A view that carries the name of a place. */
+export type NamedView = SurfaceView | StarsView;
+
+/**
+ * Returns null for anything malformed. `radiiKm` keeps orbiting cameras out of the inside of bodies.
+ * `localName` gives the name of a place in our language, for links made in another one.
+ */
+export function decodeState(
+  hash: string, radiiKm: Readonly<Record<BodyId, number>>, localName: (view: NamedView) => string,
+): Partial<SimState> | null {
   if (!hash.startsWith('#s=')) return null;
   try {
-    return readState(record(JSON.parse(decodeURIComponent(hash.slice(3)))), radiiKm);
+    const raw = record(JSON.parse(decodeURIComponent(hash.slice(3))));
+    const state = readState(raw, radiiKm);
+    // Links from before there was a second language do not name theirs.
+    const foreign = raw.lang !== undefined && text(raw.lang) !== language;
+    if (foreign && state.panes) state.panes = state.panes.map((pane) => translate(pane, localName));
+    return state;
   } catch {
     return null;
   }
@@ -57,6 +72,11 @@ function readState(raw: Fields, radiiKm: Readonly<Record<BodyId, number>>): Part
     state.activePane = clamp(Math.trunc(number(raw.activePane ?? 0)), 0, state.panes.length - 1);
   }
   return state;
+}
+
+/** Without its title, which is in the other language, a pane is called after what it shows. */
+function translate({ title: _, view, ...pane }: Pane, localName: (view: NamedView) => string): Pane {
+  return { ...pane, view: view.kind === 'surface' || view.kind === 'stars' ? { ...view, placeName: localName(view) } : view };
 }
 
 function pane(value: unknown, index: number, radiiKm: Readonly<Record<BodyId, number>>): Pane {

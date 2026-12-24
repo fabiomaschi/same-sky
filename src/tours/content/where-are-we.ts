@@ -55,7 +55,7 @@ export const whereAreWe: Tour = {
       transitionMs: 4000,
     },
     {
-      title: t({ en: 'The whole solar system', fr: 'Tout le Système solaire' }),
+      title: t({ en: 'The whole solar system', fr: 'Tout le système solaire' }),
       text: t({
         en: 'Eight planets travel around the Sun. **Neptune**, the last one, is 30 times farther from the Sun than we are. Sunlight needs about four hours to get there.\n\nOur whole Earth is now lost close to the Sun, in the middle of the picture. (The planets are drawn much too big, or you could not see them.)',
         fr: 'Huit planètes tournent autour du Soleil. **Neptune**, la dernière, est 30 fois plus loin du Soleil que nous. La lumière met environ quatre heures pour aller jusque-là.\n\nNotre Terre tout entière est maintenant perdue près du Soleil, au milieu de l’image. (Les planètes sont dessinées beaucoup trop grosses, sinon on ne les verrait pas.)',

@@ -27,6 +27,8 @@ import './ui.css';
 import { createViewpointPanel } from './viewpoint';
 import { createWelcome } from './welcome';
 
+export { localName } from './place-names';
+
 const TOAST_MS = 4500;
 /** Up to the size of a laptop, an open panel covers part of what one has just asked to see. */
 const smallScreen = matchMedia('(max-width: 1500px)');

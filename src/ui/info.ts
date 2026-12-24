@@ -72,7 +72,7 @@ export function createInfoCard(ctx: UiContext, showNumbers: () => void): HTMLEle
     const hemisphere = observer && observer.latDeg < 0 ? 'south' : 'north';
     disc.set({ illuminated, tiltDeg: tilt ?? standardTilt(angleDeg < 180, hemisphere) });
     setText(phaseCaption, tilt !== null ? S.info.phaseNow : hemisphere === 'south' ? S.info.phaseSouth : S.info.phaseNorth);
-    setAttr(phase, 'aria-label', S.info.phaseAlt(phaseName, formatPercent(illuminated)));
+    setAttr(phase, 'aria-label', S.info.phaseAlt(S.info.phases[phaseName], formatPercent(illuminated)));
   }
 
   ctx.onTick(update);
@@ -83,7 +83,7 @@ function summarize(state: State, body: BodyId): string {
   const { timeMs } = state;
   if (body === 'moon') {
     const { name, illuminated } = moonPhase(timeMs);
-    return `${name}, ${S.info.lit(formatPercent(illuminated))}`;
+    return `${S.info.phases[name]}, ${S.info.lit(formatPercent(illuminated))}`;
   }
   const observer = earthObserver(state);
   if (observer && body !== 'earth') return positionText(skyPosition(body, observer, timeMs));

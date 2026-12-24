@@ -92,7 +92,7 @@ export const sameStars: Tour = {
       title: t({ en: 'Three friends, three planes', fr: 'Trois amis, trois plans' }),
       text: t({
         en: 'Each friend stands at another place on the ball, so each plane is **tilted** differently, and each one uncovers other stars.\n\nParis never sees the grey stars around the south pole of the sky. Cape Town never sees the ones around the north pole. In Libreville, close to the equator, hardly any grey is left!',
-        fr: 'Chaque ami se tient à un autre endroit de la boule : chaque plan est donc **penché** autrement et découvre d’autres étoiles.\n\nParis ne voit jamais les étoiles grises autour du pôle Sud du ciel. Le Cap ne voit jamais celles qui entourent le pôle Nord. À Libreville, tout près de l’équateur, il ne reste presque plus de gris !',
+        fr: 'Chaque ami se tient à un autre endroit de la boule : chaque plan est donc **penché** autrement et découvre d’autres étoiles.\n\nParis ne voit jamais les étoiles grises autour du pôle Sud du ciel. Le Cap ne voit jamais celles qui entourent le pôle Nord du ciel. À Libreville, tout près de l’équateur, il ne reste presque plus de gris !',
       }),
       time: '2027-01-08T20:45:00Z',
       rate: 1.6 * HOUR,
@@ -127,7 +127,7 @@ export const sameStars: Tour = {
       title: t({ en: 'Back on the ground', fr: 'Retour au sol' }),
       text: t({
         en: 'The same turning, seen from the ground. In **Paris**, the stars circle around Polaris. In **Libreville**, they climb straight up in the east.\n\nIn **Cape Town**, they circle the other way, around a spot without a bright star. People find it with the **Southern Cross** (Crux): its long side points there.',
-        fr: 'La même rotation, vue du sol. À **Paris**, les étoiles tournent autour de l’Étoile polaire. À **Libreville**, elles montent tout droit à l’est.\n\nAu **Cap**, elles tournent dans l’autre sens, autour d’un point sans étoile brillante. On le trouve grâce à la **Croix du Sud** : son grand côté pointe vers lui.',
+        fr: 'La même rotation, vue du sol. À **Paris**, les étoiles tournent autour de l’Étoile polaire. À **Libreville**, elles montent tout droit à l’est.\n\nAu **Cap**, elles tournent dans l’autre sens, autour d’un point sans étoile brillante. On le trouve grâce à la **Croix du Sud** : sa grande branche pointe dans sa direction.',
       }),
       time: '2027-01-08T19:30:00Z',
       rate: 0.5 * HOUR,
@@ -146,7 +146,7 @@ export const sameStars: Tour = {
       title: t({ en: 'And the time of year?', fr: 'Et la saison ?' }),
       text: t({
         en: 'That was the place. Now the season. This is **Paris**, late on a January evening, looking south. Orion shines right in front of us.\n\nRemember this picture, then press **Next**.',
-        fr: 'Voilà pour l’endroit. Passons à la saison. Voici **Paris**, tard un soir de janvier, en regardant vers le sud. Orion brille juste devant nous.\n\nRetenez bien cette image, puis appuyez sur **Suivant**.',
+        fr: 'Voilà pour l’endroit. Passons à la saison. Voici le ciel de **Paris**, vers le sud, tard un soir de janvier. Orion brille juste devant nous.\n\nRetenez bien cette image, puis appuyez sur **Suivant**.',
       }),
       time: '2027-01-08T22:00:00Z',
       layout: 'single',
@@ -170,10 +170,10 @@ export const sameStars: Tour = {
       title: t({ en: 'Orion is up in the daytime', fr: 'Orion est là en plein jour' }),
       text: t({
         en: 'Here is Paris on the same day, at **lunch time**. We have switched off the blue sky. There is Orion, high in the south, and the Sun is close to it!\n\nIn June, Orion crosses the sky together with the Sun. It is there, but the bright blue day hides it.',
-        fr: 'Voici Paris le même jour, à **l’heure du déjeuner**. Nous avons éteint le ciel bleu. Orion est là, haut dans le sud, et le Soleil est tout près de lui !\n\nEn juin, Orion traverse le ciel en même temps que le Soleil. Il est là, mais la lumière du jour le cache.',
+        fr: 'Voici Paris le même jour, en **début d’après-midi**. Nous avons éteint le ciel bleu. Orion est là, haut dans le sud, et le Soleil est tout près de lui !\n\nEn juin, Orion traverse le ciel en même temps que le Soleil. Il est là, mais la lumière du jour le cache.',
       }),
       time: '2027-06-08T12:10:00Z',
-      panes: [{ id: 'main', title: t({ en: 'Paris at lunch time, without the blue sky', fr: 'Paris à l’heure du déjeuner, sans le ciel bleu' }), view: lookFrom(PARIS, 180, 45, 80) }],
+      panes: [{ id: 'main', title: t({ en: 'Paris at lunch time, without the blue sky', fr: 'Paris en début d’après-midi, sans le ciel bleu' }), view: lookFrom(PARIS, 180, 45, 80) }],
       layers: { atmosphere: false, bodyLabels: true, constellationNames: true },
       transitionMs: 0,
     },
