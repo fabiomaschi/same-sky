@@ -38,15 +38,8 @@ export const venus: Tour = {
     },
     {
       title: 'A world next door',
-      text: 'Venus is about as big as the Earth. **Try it:** drag to look at it from all sides.',
+      text: 'Venus is about as big as the Earth. It shines because its white clouds reflect sunlight. **Try it:** drag to look at it from all sides.',
       panes: [{ id: 'main', view: around('venus', 20_000, 60, 10) }],
-      quiz: {
-        question: 'Why does Venus shine?',
-        options: [
-          { text: 'It burns like the Sun', correct: false, feedback: 'Only stars make their own light like that. Venus is a planet.' },
-          { text: 'It reflects sunlight', correct: true, feedback: 'Yes, its white clouds are like a mirror.' },
-        ],
-      },
     },
   ],
 };
@@ -57,7 +50,7 @@ Then add it to the list in `src/tours/index.ts`:
 ```ts
 import { venus } from './content/venus';
 
-export const TOURS: Tour[] = [whereAreWe, moonPhases, eclipses, sameStars, seasons, venus];
+export const TOURS: Tour[] = [whereAreWe, /* … */ tides, venus];
 ```
 
 It now appears in the Tours menu. To jump straight to a step while you work on it, open the
@@ -65,8 +58,8 @@ browser console and type `app.player.start('venus', 1)` (the first step is numbe
 
 ## 3. What a step can say
 
-Only `title` and `text` are required. **Everything else keeps the value of the step before**, so
-write down only what changes. The first step must set `time` and `panes`.
+Only `title` and `text` are required. **Everything else keeps the value of the step before** (except
+`highlight`), so write down only what changes. The first step must set `time` and `panes`.
 
 | Field | Meaning |
 |---|---|
@@ -77,8 +70,8 @@ write down only what changes. The first step must set `time` and `panes`.
 | `layout`, `panes` | `'single'` (1 view), `'inset'` (2, the second one small in the bottom right corner, where it covers part of the first), `'columns'` (2 or 3 side by side) |
 | `layers` | Switch things on and off, e.g. `{ shadowCones: true, starNames: false }`. All names are in `Layers` in `src/core/types.ts` |
 | `bodyScale` | Draws planets and moons bigger, so they can be found in space. Say so in the text! `1` is true size |
+| `highlight` | Points at one constellation by drawing it brighter: `'Ori'` is Orion, `'UMa'` the Great Bear. The short names are in `public/data/constellations.json`. It lasts for this step only |
 | `transitionMs` | How long the camera flies. `0` jumps, which is better for very different views |
-| `quiz` | One question with 2 to 4 options, exactly one of them correct |
 
 Shorthands for views, from `src/tours/content/views.ts`:
 
@@ -87,11 +80,12 @@ Shorthands for views, from `src/tours/content/views.ts`:
 | `lookFrom(PARIS, 180, 30, 70)` | standing in Paris, looking south (0 = north, 90 = east, 180 = south, 270 = west), 30° above the horizon, seeing 70° of sky |
 | `trackFrom(PARIS, 'moon', 1.5)` | following the Moon with a telescope that sees 1.5° |
 | `around('earth', 40_000, 90, 20)` | in space, 40,000 km from the centre of the Earth. 0 = on the sunny side, 90 = from the side, 180 = on the night side; then the angle above |
+| `starsAround(PARIS, { arrangement: 'space', distanceLy: 1500, azimuthDeg: 60 })` | outside the stars, looking back. The endless horizon plane of Paris cuts them in two. `arrangement: 'dome'` puts them all on one ball, `'space'` at their real distances; `colorBy: 'now'` or `'ever'` chooses the colours |
 
 For another city, write `{ placeName: 'Lima', latDeg: -12.05, lonDeg: -77.04 }` instead of `PARIS`
 (south and west are negative).
 
-A pane can have a `title`. For a view from the ground, it must contain the name of the place
+A pane can have a `title`. For a view from the ground or of the stars, it must contain the name of the place
 (`'Paris, looking south'`). To hide or show something in one pane only, give that pane its own `layers`.
 
 **Finding a good view.** Move around in the app until the picture is right, then type
@@ -101,18 +95,34 @@ A pane can have a `title`. For a view from the ground, it must contain the name 
 
 - One idea per step, in two to five short sentences. If it needs more, make two steps.
 - Let the picture prove the sentence. If the reader cannot see it, change one of the two.
-- Ask before you explain: a wrong guess makes people curious.
-- Give each wrong quiz answer a friendly reason. It is usually something many people believe.
+- Name the mistake that many people make, and show why it is one: "It is **not** the shadow of the Earth."
 - Invite people to touch: "**Try it:** drag…". They can move the camera and the clock during a step,
   and the next step tidies up.
 
-## 5. Check it
+## 5. A second language (welcome, but optional)
+
+The app speaks English and French. A tour in one language is fine: write the English as plain text, as above,
+and someone else can translate it later. If you do know both, wrap each text in `t()`:
+
+```ts
+import { t } from '../../core/i18n';
+
+title: t({ en: 'A world next door', fr: 'Un monde voisin' }),
+```
+
+Settle the first language before you translate, and translate the idea, not the words. To see the result, add
+`?lang=fr` to the address, before any `#`. French needs more room, so look at it on a narrow window too.
+
+While a tour has no French, add its `id` to `ENGLISH_ONLY` in `tests/tours/french.test.ts`. That test also
+checks the French quotes, apostrophes and no-break spaces (type them as `\u00a0`, or copy one).
+
+## 6. Check it
 
 ```sh
 npm test
 ```
 
-This checks each tour in the list: dates, layouts, text lengths, quizzes. It cannot know whether
+This checks each tour in the list: dates, layouts, text lengths. It cannot know whether
 your *facts* are right. The tours that come with the app also prove their claims in
 `tests/tours/facts.test.ts` ("the Moon is above the horizon", "it is dark in Cape Town"). Please add
 a test for each claim that depends on a date or a place. Copy one that looks similar, or ask for help in

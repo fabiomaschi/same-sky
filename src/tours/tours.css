@@ -32,9 +32,9 @@
 .tour-progress .is-done { background: var(--accent); }
 
 .tour-scroller { position: relative; flex: 1; min-height: 0; }
-.tour-body { height: 100%; padding: 12px 24px 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.tour-body { height: 100%; padding: 16px 24px 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 #ui .tour-title { margin-bottom: 8px; font-size: 26px; }
-#ui .tour-text p + p { margin-top: 9px; }
+#ui .tour-text p + p { margin-top: 12px; }
 .tour-text strong { color: var(--accent); font-weight: 600; }
 
 /* What is still hidden below fades out behind this button. */
@@ -55,40 +55,10 @@
 .tour-more[hidden] { display: none; }
 .tour-more .icon { width: 20px; height: 20px; }
 
-.tour-quiz { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-#ui .tour-question { margin-bottom: 8px; font: 400 19px/1.25 var(--serif); }
-.tour-option {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 5px;
-  padding: 7px 12px;
-  text-align: left;
-  line-height: 1.3;
-  background: var(--raised);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-}
-.tour-option:hover { background: var(--raised-hover); }
-.tour-option.is-right { border-color: #7fd39a; }
-.tour-option.is-right::after { content: '✓'; color: #7fd39a; }
-.tour-option.is-wrong { border-color: var(--error); }
-.tour-option.is-wrong::after { content: '✗'; color: var(--error); }
-#ui .tour-feedback { margin: 12px 0 4px; }
-.tour-feedback:empty { display: none; }
-.tour-feedback.is-right { color: #a5e6b8; }
-.tour-feedback.is-wrong { color: var(--error); }
-
 .tour-footer { display: flex; gap: 8px; padding: 8px 24px 12px; }
 .tour-footer .button { min-height: 44px; }
 .tour-footer .primary { margin-left: auto; min-width: 104px; }
 .tour-card .icon-button { min-width: 44px; min-height: 44px; }
-
-/* A mouse needs less room than a finger, and more answers fit above the fold. */
-@media (pointer: fine) { .tour-option { min-height: 36px; padding-block: 5px; } }
 
 /* Projector or large screen: readable from the back of the classroom. */
 @media (min-width: 1700px) and (min-height: 900px) {
@@ -96,7 +66,6 @@
   .tour-card { font-size: 22px; }
   .tour-heading { font-size: 16px; }
   #ui .tour-title { font-size: 36px; }
-  #ui .tour-question { font-size: 25px; }
 }
 
 /* Folding only makes sense for the sheet: beside the sky, the card covers nothing. */
@@ -115,6 +84,7 @@
   .tour-header { padding: 4px 4px 0 var(--edge); }
   .tour-progress { padding: 0 var(--edge); }
   .tour-body { padding: 8px var(--edge) 4px; }
+  #ui .tour-text p + p { margin-top: 9px; }
   #ui .tour-title { margin-bottom: 6px; font-size: 22px; }
   .tour-footer { padding: 6px var(--edge) max(8px, env(safe-area-inset-bottom)); }
 }

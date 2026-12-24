@@ -1,12 +1,14 @@
 /** Rules that every tour must follow. A new tour in TOURS is checked automatically. */
 import { describe, expect, test } from 'vitest';
 import { defaultState, MAX_TIME, MIN_TIME } from '../../src/core/store';
-import { BODY_IDS, DEFAULT_LAYERS, type Viewpoint } from '../../src/core/types';
+import { BODY_IDS, DEFAULT_LAYERS, DOME_RADIUS_LY, type Viewpoint } from '../../src/core/types';
+import { loadConstellations } from '../../src/data';
 import { TOURS } from '../../src/tours';
 import { splitParagraphs } from '../../src/tours/format';
 import { resolveStep } from '../../src/tours/resolve';
+import { fetchFromDisk } from '../data/public-fetch';
 
-const LIMITS = { title: 40, text: 480, question: 110, option: 70, feedback: 130, longestRunS: 25 };
+const LIMITS = { title: 40, text: 480, longestRunS: 25, starsLy: 200_000 };
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 function checkView(view: Viewpoint): void {
@@ -21,8 +23,23 @@ function checkView(view: Viewpoint): void {
     expect(Math.abs(view.lonDeg)).toBeLessThanOrEqual(180);
     expect(Math.abs(view.lookAltDeg)).toBeLessThanOrEqual(90);
     expect(view.placeName).not.toBe('');
+  } else if (view.kind === 'stars') {
+    expect(Math.abs(view.latDeg)).toBeLessThanOrEqual(90);
+    expect(Math.abs(view.elevationDeg)).toBeLessThanOrEqual(90);
+    // On the dome the camera must stay outside, or "seen from outside" would be a lie.
+    if (view.arrangement === 'dome') expect(view.distanceLy).toBeGreaterThan(1.5 * DOME_RADIUS_LY);
+    expect(view.distanceLy).toBeLessThanOrEqual(LIMITS.starsLy);
+    expect(view.placeName).not.toBe('');
   }
 }
+
+test('highlights point at constellations that exist', async () => {
+  fetchFromDisk();
+  const known = (await loadConstellations()).map((c) => c.id);
+  const used = TOURS.flatMap((tour) => tour.steps.flatMap((s) => s.highlight ?? []));
+  expect(used.length).toBeGreaterThan(0);
+  for (const id of used) expect(known).toContain(id);
+});
 
 test('ids are unique', () => {
   expect(new Set(TOURS.map((t) => t.id)).size).toBe(TOURS.length);
@@ -56,7 +73,7 @@ describe.each(TOURS)('$id', (tour) => {
     for (const { title, view } of resolved.panes) {
       checkView(view);
       // Otherwise the UI assumes that the reader moved this view elsewhere, and drops the title.
-      if (view.kind === 'surface' && title !== undefined) expect(title).toContain(view.placeName);
+      if ('placeName' in view && title !== undefined) expect(title).toContain(view.placeName);
     }
     if (resolved.panes.length > 1) for (const pane of resolved.panes.slice(1)) expect(pane.title).toBeTruthy();
 
@@ -69,17 +86,5 @@ describe.each(TOURS)('$id', (tour) => {
       expect(seconds).toBeLessThanOrEqual(LIMITS.longestRunS);
     }
 
-    if (step.quiz) {
-      const { question, options } = step.quiz;
-      expect(question.length).toBeLessThanOrEqual(LIMITS.question);
-      expect(options.length).toBeGreaterThanOrEqual(2);
-      expect(options.length).toBeLessThanOrEqual(4);
-      expect(options.filter((o) => o.correct)).toHaveLength(1);
-      for (const option of options) {
-        expect(option.text.length).toBeLessThanOrEqual(LIMITS.option);
-        expect(option.feedback.length).toBeGreaterThan(0);
-        expect(option.feedback.length).toBeLessThanOrEqual(LIMITS.feedback);
-      }
-    }
   });
 });

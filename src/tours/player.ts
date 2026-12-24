@@ -3,11 +3,13 @@ import type { SimState, Tour, Viewpoint } from '../core/types';
 import { resolveStep } from './resolve';
 
 /**
- * The only part of View3D a tour needs, which also keeps the player testable without WebGL.
+ * The only parts of View3D a tour needs, which also keeps the player testable without WebGL.
  * flyTo starts from what is on screen, not from the store, and respects "reduced motion".
  */
 export interface CameraPilot {
   flyTo(view: Viewpoint, opts?: { pane?: number; ms?: number }): Promise<void>;
+  /** Draws one constellation brighter than the rest; null = none. */
+  highlightConstellation(id: string | null): void;
 }
 
 /** Longest gap between two clock ticks (see main.ts), plus some slack. */
@@ -75,6 +77,7 @@ export class TourPlayer {
     this.beforeTour = null;
     this.stopAtMs = null;
     this.store.set({ ...state, timeMs: live ? Date.now() : state.timeMs });
+    this.view.highlightConstellation(null);
     // A flight may still be under way; a zero-length one replaces it.
     state.panes.forEach((pane, i) => { void this.view.flyTo(pane.view, { pane: i, ms: 0 }); });
     this.notify();
@@ -98,7 +101,10 @@ export class TourPlayer {
       layers: step.layers,
       bodyScale: step.bodyScale,
       selected: null,
+      selectedStar: null,
     });
+    // Unlike the rest of a step, a pointing finger does not stay for the next one.
+    this.view.highlightConstellation(tour.steps[index]!.highlight ?? null);
     const flights = step.panes.map((pane, i) => this.view.flyTo(pane.view, { pane: i, ms }));
     this.notify();
 

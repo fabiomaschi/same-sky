@@ -2,23 +2,35 @@
  * The tours state facts about the real sky. Each one is recomputed here, at the time and place of
  * the step that says it, so that changing a date or a city cannot quietly make the text wrong.
  */
-import { Body, SearchPlanetApsis } from 'astronomy-engine';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import {
-  BODIES, bodyPosition, directionToAzAlt, findEclipses, localSolarEclipse, moonPhase, nextMoonPhase, riseSet,
-  seasons, skyPosition, starVisibility, surfaceFrame, visibleSkyFraction,
+  BODIES, bodyPosition, directionToAzAlt, findEclipses, localSolarEclipse, moonPhase, nextMoonPhase, orbitState, riseSet,
+  seasons, skyPosition, starVisibility, SUN_TIDE, sunlight, surfaceFrame, tideState, visibleSkyFraction,
 } from '../../src/astro';
 import { defaultState } from '../../src/core/store';
 import type { SurfaceView, Vec3 } from '../../src/core/types';
 import {
   add, angleBetweenDeg, AU_KM, cross, DEG, dot, length, normalize, raDecToWorld, scale, sub,
 } from '../../src/core/vec';
+import { DISTANCE_QUALITY, loadStars, loadTideRecord, type StarCatalog, type TideRecord } from '../../src/data';
 import { apparentSunPosition, sunCoveredBy } from '../../src/render/apparent';
 import { TOURS } from '../../src/tours';
 import {
   ATHENS, CAIRO, CAPE_TOWN, LIBREVILLE, LUXOR, MAR_DEL_PLATA, NAIROBI, NEW_DELHI, NORTH_POLE, PARIS, SYDNEY,
 } from '../../src/tours/content/views';
 import { resolveStep } from '../../src/tours/resolve';
+import { fetchFromDisk } from '../data/public-fetch';
+
+let stars: StarCatalog;
+let boston: TideRecord;
+beforeAll(async () => {
+  fetchFromDisk();
+  [stars, boston] = await Promise.all([loadStars(), loadTideRecord()]);
+});
+const directionOf = (index: number): Vec3 => {
+  const [x, y, z] = stars.directions.subarray(index * 3, index * 3 + 3);
+  return [x!, y!, z!];
+};
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -45,11 +57,10 @@ const lineOfSight = (body: 'sun' | 'moon', spot: Spot, timeMs: number): Vec3 =>
 const STARS = {
   Polaris: [37.95, 89.26], Alnilam: [84.05, -1.2], Betelgeuse: [88.79, 7.41], Rigel: [78.63, -8.2],
   Antares: [247.35, -26.43], Acrux: [186.65, -63.1], Gacrux: [187.79, -57.11], Mimosa: [191.93, -59.69],
-  Imai: [183.79, -58.75], Dubhe: [165.93, 61.75], Merak: [165.46, 56.38], Alkaid: [206.89, 49.31], Phecda: [178.46, 53.69],
+  Imai: [183.79, -58.75],
 } as const satisfies Record<string, readonly [number, number]>;
 type StarName = keyof typeof STARS;
 const CROSS: StarName[] = ['Acrux', 'Gacrux', 'Mimosa', 'Imai'];
-const BIG_DIPPER: StarName[] = ['Dubhe', 'Merak', 'Phecda', 'Alkaid'];
 const ORION: StarName[] = ['Betelgeuse', 'Alnilam', 'Rigel'];
 const starDirection = (name: StarName): Vec3 => raDecToWorld(STARS[name][0], STARS[name][1]);
 const star = (name: StarName, spot: Spot, timeMs: number) =>
@@ -85,7 +96,7 @@ test.each(groundViews.filter((g) => g.view.track && g.layers.ground))('followed 
 });
 
 // Nautical dark: the brighter constellations are out. Summer nights in Paris do not get much darker.
-test.each(groundViews.filter((g) => ['same-stars', 'where-are-we'].includes(g.tour) && g.layers.atmosphere))(
+test.each(groundViews.filter((g) => ['same-stars', 'star-distances', 'where-are-we'].includes(g.tour) && g.layers.atmosphere))(
   'the sky is dark: $name', ({ view, resolved }) => {
     for (const t of [resolved.timeMs, resolved.stopAtMs ?? resolved.timeMs]) {
       expect(sky('sun', view, t).altDeg).toBeLessThan(-12);
@@ -333,42 +344,72 @@ describe('same-stars', () => {
     expect(tilt(CAPE_TOWN)).toBeGreaterThan(125);
   });
 
-  test('Paris: Polaris marks the centre, the Big Dipper never sets, the Cross never rises', () => {
-    const { timeMs } = at('North: circles in the sky');
-    expect(Math.abs(star('Polaris', PARIS, timeMs).altDeg - PARIS.latDeg)).toBeLessThan(1);
-    for (const name of BIG_DIPPER) expect(starVisibility(STARS[name][1], PARIS.latDeg)).toBe('always');
+  test('the horizon cuts the stars in halves', () => {
+    const { timeMs } = at('A flat plane without end');
+    const { up } = surfaceFrame('earth', PARIS.latDeg, PARIS.lonDeg, timeMs);
+    let above = 0;
+    for (let i = 0; i < stars.count; i++) if (dot(directionOf(i), up) > 0) above++;
+    expect(Math.abs(above / stars.count - 0.5)).toBeLessThan(0.05);
+  });
+
+  test('one day on the clock is one round of the plane, with sidereal precision', () => {
+    for (const title of ['The plane sweeps through the stars', 'Always, sometimes, never', 'Three friends, three planes', 'Two special places']) {
+      const { timeMs, endMs } = at(title);
+      const zenith = (t: number) => surfaceFrame('earth', PARIS.latDeg, PARIS.lonDeg, t).up;
+      expect(angleBetweenDeg(zenith(timeMs), zenith(endMs)), title).toBeLessThan(0.5);
+      // Half a round later it looks elsewhere.
+      expect(angleBetweenDeg(zenith(timeMs), zenith((timeMs + endMs) / 2)), title).toBeGreaterThan(80);
+    }
+  });
+
+  test('always, sometimes, never: Polaris is golden for Paris, the Cross is grey', () => {
+    expect(STARS.Polaris[1]).toBeGreaterThan(89);
+    expect(starVisibility(STARS.Polaris[1], PARIS.latDeg)).toBe('always');
     for (const name of CROSS) expect(starVisibility(STARS[name][1], PARIS.latDeg)).toBe('never');
   });
 
-  test('equator: stars climb straight up, and none stays up', () => {
-    const { timeMs } = at('Equator: straight up');
-    for (const dec of [-80, -40, 0, 40, 80]) expect(starVisibility(dec, 0)).toBe('rises-and-sets');
+  test('Cape Town misses the north, Libreville misses hardly anything', () => {
+    expect(starVisibility(STARS.Polaris[1], CAPE_TOWN.latDeg)).toBe('never');
+    const [paris, libreville, capeTown] = [PARIS, LIBREVILLE, CAPE_TOWN].map((c) => visibleSkyFraction(c.latDeg).never);
+    expect(libreville).toBeLessThan(0.001);
+    expect(Math.min(paris!, capeTown!)).toBeGreaterThan(0.08);
+  });
+
+  test('pole: always the same half; equator: everything rises and sets', () => {
+    expect(visibleSkyFraction(90).always).toBeCloseTo(0.5);
+    expect(visibleSkyFraction(90).sometimes).toBeCloseTo(0);
+    expect(visibleSkyFraction(0).sometimes).toBeCloseTo(1);
+    for (const name of ['Polaris', ...CROSS] as const) expect(starVisibility(STARS[name][1], LIBREVILLE.latDeg)).toBe('rises-and-sets');
+  });
+
+  test('on the ground: a circle around Polaris, straight up at the equator, the Cross as a signpost', () => {
+    const { timeMs, panes } = at('Back on the ground');
+    const polaris = star('Polaris', PARIS, timeMs);
+    expect(Math.abs(polaris.altDeg - PARIS.latDeg)).toBeLessThan(1);
+    expect(isInPicture(panes[0]!.view as SurfaceView, polaris)).toBe(true);
     // What stood due east on the horizon has hardly moved sideways two hours later.
     const frame = (t: number) => surfaceFrame('earth', LIBREVILLE.latDeg, LIBREVILLE.lonDeg, t);
     const { azDeg, altDeg } = directionToAzAlt(frame(timeMs + 2 * HOUR_MS), frame(timeMs).east);
     expect(altDeg).toBeGreaterThan(29);
     expect(Math.abs(azDeg - 90)).toBeLessThan(1);
-  });
-
-  test('Cape Town: the Cross never sets and points to the pole; Polaris never rises', () => {
     for (const name of CROSS) expect(starVisibility(STARS[name][1], CAPE_TOWN.latDeg)).toBe('always');
-    expect(starVisibility(STARS.Polaris[1], CAPE_TOWN.latDeg)).toBe('never');
     // The usual recipe: prolong the long side by about 4.5 times its length.
     const top = starDirection('Gacrux'), foot = starDirection('Acrux');
     const reached = normalize(add(foot, scale(sub(foot, top), 4.5)));
     expect(angleBetweenDeg(reached, raDecToWorld(0, -90))).toBeLessThan(6);
   });
 
-  test('transparent ground: the Cross stays in the picture and below the horizon all day', () => {
-    const { timeMs, endMs, panes } = at('Make the ground transparent');
-    expect(endMs - timeMs).toBe(DAY_MS);
-    for (let t = timeMs; t <= endMs; t += HOUR_MS) {
-      for (const name of CROSS) {
-        const position = star(name, PARIS, t);
-        expect(position.altDeg).toBeLessThan(0);
-        expect(isInPicture(panes[0]!.view as SurfaceView, position), `${name} at ${new Date(t).toISOString()}`).toBe(true);
-      }
+  test('stars come back four minutes earlier every day, two hours in a month, one day in a year', () => {
+    const { timeMs } = at('And the time of year?');
+    const EARLIER_MS = 236_000; // 3 min 56 s
+    const now = star('Alnilam', PARIS, timeMs);
+    for (const days of [1, 30]) {
+      const later = star('Alnilam', PARIS, timeMs + days * (DAY_MS - EARLIER_MS));
+      expect(Math.abs(later.azDeg - now.azDeg)).toBeLessThan(0.05);
+      expect(Math.abs(later.altDeg - now.altDeg)).toBeLessThan(0.05);
     }
+    expect(Math.abs(30 * EARLIER_MS / HOUR_MS - 2)).toBeLessThan(0.05);
+    expect(Math.abs(365.25 * EARLIER_MS / DAY_MS - 1)).toBeLessThan(0.01);
   });
 
   test('the rule: latitude is the radius of the hidden circle', () => {
@@ -418,46 +459,156 @@ describe('same-stars', () => {
     expect(angleBetweenDeg(bodyPosition('earth', endMs), starDirection('Antares'))).toBeLessThan(35);
   });
 
-  test('stars come back four minutes earlier every day, two hours in a month', () => {
-    const { timeMs } = at('And the time of year?');
-    const february = at('Four minutes earlier every day');
-    expect((february.timeMs - timeMs) / DAY_MS).toBe(30);
-    const now = star('Alnilam', PARIS, timeMs);
-    const EARLIER_MS = 236_000; // 3 min 56 s
-    for (const days of [1, 30]) {
-      const later = star('Alnilam', PARIS, timeMs + days * (DAY_MS - EARLIER_MS));
-      expect(Math.abs(later.azDeg - now.azDeg)).toBeLessThan(0.05);
-      expect(Math.abs(later.altDeg - now.altDeg)).toBeLessThan(0.05);
-    }
-    expect(Math.abs(30 * EARLIER_MS / HOUR_MS - 2)).toBeLessThan(0.05);
-    // "moved on towards the west", and still in the picture
-    const shifted = star('Alnilam', PARIS, february.timeMs);
-    expect(shifted.azDeg).toBeGreaterThan(now.azDeg + 20);
-    expect(isInPicture(february.panes[0]!.view as SurfaceView, shifted)).toBe(true);
-  });
-
-  test('pole: always the same half; equator: everything', () => {
-    expect(visibleSkyFraction(90).always).toBeCloseTo(0.5);
-    expect(visibleSkyFraction(90).sometimes).toBeCloseTo(0);
-    expect(visibleSkyFraction(0).sometimes).toBeCloseTo(1);
-    expect(starVisibility(5, NORTH_POLE.latDeg)).toBe('always');
-    const [paris, libreville, capeTown] = [PARIS, LIBREVILLE, CAPE_TOWN].map((c) => visibleSkyFraction(c.latDeg).never);
-    expect(libreville).toBeLessThan(Math.min(paris!, capeTown!));
-  });
-
-  test('a little north of the equator you get both Polaris and the Cross', () => {
-    for (const lat of [5, 20]) {
-      expect(starVisibility(STARS.Polaris[1], lat)).toBe('always');
-      for (const name of CROSS) expect(starVisibility(STARS[name][1], lat)).toBe('rises-and-sets');
-    }
-  });
-
   test('the last picture has a star for all three to share', () => {
     const { timeMs, panes } = at('The answer');
     for (const pane of panes) {
       const view = pane.view as SurfaceView;
       expect(star('Antares', view, timeMs).altDeg, view.placeName).toBeGreaterThan(10);
     }
+  });
+});
+
+/* ------------------------------------------------------------- star distances */
+
+describe('star-distances', () => {
+  const at = (title: string) => step('star-distances', title);
+  const indexOf = (name: string) => stars.names.find((entry) => entry.name === name)?.index ?? expect.fail(`No star ${name}`);
+  const lightYears = (name: string) => stars.distancesLy[indexOf(name)]!;
+  /** Share of all stars in the catalogue, most of them measured, that are nearer than this. */
+  const shareWithin = (ly: number) => stars.distancesLy.filter((d) => d < ly).length / stars.count;
+
+  test('a light year', () => {
+    expect(LIGHT_KM_S * 365.25 * 86_400 / 1e12).toBeGreaterThan(9.3);
+    expect(LIGHT_KM_S * 365.25 * 86_400 / 1e12).toBeLessThan(10);
+  });
+
+  test('every distance we quote is well measured', () => {
+    for (const name of ['Rigil Kentaurus', 'Arcturus', 'Bellatrix', 'Alnitak']) {
+      expect(stars.distanceQuality[indexOf(name)], name).toBe(DISTANCE_QUALITY.good);
+    }
+  });
+
+  test('distances differ hundreds of times', () => {
+    const sorted = Float32Array.from(stars.distancesLy).sort();
+    expect(sorted[Math.floor(stars.count * 0.9)]! / lightYears('Rigil Kentaurus')).toBeGreaterThan(200);
+  });
+
+  test('Alpha Centauri is the nearest bright star, more than four years of light away', () => {
+    expect(lightYears('Rigil Kentaurus')).toBeGreaterThan(4);
+    expect(lightYears('Rigil Kentaurus')).toBeLessThan(4.5);
+    // Its companion shares the place, so allow for a tie.
+    for (let i = 0; i < stars.count; i++) if (stars.magnitudes[i]! < 3) expect(stars.distancesLy[i]).toBeGreaterThan(4);
+  });
+
+  test('the light of Arcturus set out in 1990', () => {
+    expect(Math.round(lightYears('Arcturus'))).toBe(37);
+    const left = new Date(at('Neighbours and old light').timeMs - lightYears('Arcturus') * 365.25 * DAY_MS);
+    expect(left.getUTCFullYear()).toBe(1990);
+    expect(stars.colorIndex[indexOf('Arcturus')]).toBeGreaterThan(1);
+  });
+
+  test('Orion: Bellatrix at 250 light years, Alnitak five times farther', () => {
+    expect(Math.abs(lightYears('Bellatrix') - 250)).toBeLessThan(5);
+    expect(Math.abs(lightYears('Alnitak') / lightYears('Bellatrix') - 5)).toBeLessThan(0.1);
+    for (const name of ['Betelgeuse', 'Rigel', 'Saiph', 'Mintaka', 'Alnitak']) {
+      expect(lightYears(name)).toBeGreaterThan(lightYears('Bellatrix'));
+    }
+  });
+
+  test('almost all stars that we see are in a tiny spot of the Milky Way', () => {
+    expect(shareWithin(5000)).toBeGreaterThan(0.97);
+    expect(5000 / 100_000).toBeLessThanOrEqual(0.05);
+  });
+
+  test('the Milky Way passes high over Cape Town on a dark July night', () => {
+    const { timeMs, panes } = at('The misty band');
+    const centre = directionToAzAlt(surfaceFrame('earth', CAPE_TOWN.latDeg, CAPE_TOWN.lonDeg, timeMs), raDecToWorld(266.4, -28.94));
+    expect(centre.altDeg).toBeGreaterThan(45);
+    expect(isInPicture(panes[0]!.view as SurfaceView, centre)).toBe(true);
+    expect(sky('sun', CAPE_TOWN, timeMs).altDeg).toBeLessThan(-18);
+    const moon = sky('moon', CAPE_TOWN, timeMs);
+    expect(moon.altDeg < 0 || moonPhase(timeMs).illuminated < 0.1).toBe(true);
+  });
+});
+
+/* ---------------------------------------------------------------------- tides */
+
+describe('tides', () => {
+  const at = (title: string) => step('tides', title);
+  const moonKm = (t: number) => orbitState('moon', t).distanceKm;
+
+  test('half a metre of water for the Moon alone', () => {
+    // Equilibrium tide between the highest and the lowest water: 3/2 · mass ratio · radius · (radius / distance)³.
+    const heightKm = 1.5 * 0.0123 * 6371 * (6371 / 384_400) ** 3;
+    expect(heightKm * 1000).toBeCloseTo(0.5, 1);
+  });
+
+  test('12 h 25 min between high waters, 50 minutes later every day', () => {
+    const { timeMs, endMs } = at('The Earth turns underneath');
+    expect((endMs - timeMs) / HOUR_MS).toBeCloseTo(24 + 50 / 60, 1);
+    const lunarDayMs = 1 / (1 / (0.99727 * DAY_MS) - 1 / (27.3217 * DAY_MS));
+    expect(Math.abs(lunarDayMs / 2 - (12 * 60 + 25) * 60_000)).toBeLessThan(60_000);
+  });
+
+  test('the Sun does a bit less than half of what the Moon does', () => {
+    const { sun, moon } = tideState(Date.UTC(2027, 3, 1));
+    expect(SUN_TIDE).toBeGreaterThan(0.42);
+    expect(SUN_TIDE).toBeLessThan(0.5);
+    expect(sun).toBeLessThan(moon);
+  });
+
+  test('from half Moon to New Moon to half Moon: neap, spring, neap', () => {
+    const spring = at('New Moon and Full Moon: big tides'), neap = at('Half Moon: small tides');
+    expect(tideState(spring.timeMs).kind).toBe('neap');
+    expect(tideState(spring.endMs).kind).toBe('spring');
+    expect(moonPhase(spring.endMs).name).toBe('New Moon');
+    expect(neap.timeMs).toBe(spring.endMs);
+    expect(tideState(neap.endMs).kind).toBe('neap');
+    expect(moonPhase(neap.endMs).name).toBe('First Quarter');
+    expect(tideState(spring.endMs).combined).toBeGreaterThan(1.8 * tideState(neap.endMs).combined);
+  });
+
+  test('the distance of the Moon: 356,000 to 407,000 km, half as strong again', () => {
+    let nearest = Infinity, farthest = 0;
+    for (let t = Date.UTC(2015, 0, 1); t < Date.UTC(2035, 0, 1); t += 14 * DAY_MS) {
+      const { nearest: near, farthest: far } = orbitState('moon', t);
+      nearest = Math.min(nearest, near.km);
+      farthest = Math.max(farthest, far.km);
+    }
+    expect(Math.round(nearest / 1000)).toBe(356);
+    expect(Math.round(farthest / 1000)).toBe(407);
+    expect((farthest / nearest) ** 3).toBeGreaterThan(1.45);
+    expect((farthest / nearest) ** 3).toBeLessThan(1.5);
+    const { timeMs, endMs } = at('Near Moon, far Moon');
+    expect(Math.abs(orbitState('moon', timeMs).nearest.ms - timeMs)).toBeLessThan(HOUR_MS);
+    expect(Math.abs(orbitState('moon', endMs).farthest.ms - endMs)).toBeLessThan(HOUR_MS);
+  });
+
+  test('the measured numbers of Boston', () => {
+    // The sea answers late: 1.5 days fits this harbour best.
+    const LAG_MS = 1.5 * DAY_MS;
+    const mean = (wanted: (causeMs: number) => boolean): number => {
+      const ranges = boston.days.filter((d) => d.rangeM !== null && wanted(d.ms - LAG_MS)).map((d) => d.rangeM!);
+      expect(ranges.length).toBeGreaterThan(40);
+      return ranges.reduce((sum, r) => sum + r) / ranges.length;
+    };
+    /** Degrees away from a line (0) or a right angle (90) between Moon and Sun. */
+    const offLine = (t: number) => { const a = moonPhase(t).angleDeg % 180; return Math.min(a, 180 - a); };
+    expect(boston.days.length).toBe(365);
+    expect(Math.abs(mean((t) => offLine(t) < 15) - 3.15)).toBeLessThan(0.03);
+    expect(Math.abs(mean((t) => offLine(t) > 75) - 2.41)).toBeLessThan(0.03);
+    expect(Math.abs(mean((t) => moonKm(t) < 368_000) - 3.48)).toBeLessThan(0.03);
+    expect(Math.abs(mean((t) => moonKm(t) > 401_000) - 2.41)).toBeLessThan(0.03);
+  });
+
+  test('2 August 2027: New Moon, nearest Moon and eclipse on one day', () => {
+    const { timeMs } = at('When everything comes together');
+    expect(Math.abs(orbitState('moon', timeMs).nearest.ms - timeMs)).toBeLessThan(6 * HOUR_MS);
+    expect(moonPhase(timeMs).name).toBe('New Moon');
+    expect(findEclipses(timeMs - DAY_MS, 1)[0]).toMatchObject({ type: 'solar', kind: 'total' });
+    const { phase, distance } = tideState(timeMs);
+    expect(phase).toBeGreaterThan(0.3);
+    expect(distance).toBeGreaterThan(0.2);
   });
 });
 
@@ -512,15 +663,33 @@ describe('seasons', () => {
     expect(Math.min(capeTown.azDeg, 360 - capeTown.azDeg)).toBeLessThan(45);
   });
 
+  test('nearest on 3 January, farthest on 5 July 2027', () => {
+    const { timeMs, endMs } = at('Nearest in January');
+    const { nearest } = orbitState('earth', timeMs), { farthest } = orbitState('earth', endMs);
+    expect(Math.abs(nearest.ms - timeMs)).toBeLessThan(HOUR_MS);
+    expect(Math.abs(farthest.ms - endMs)).toBeLessThan(HOUR_MS);
+    expect(Math.round(nearest.km / 1e6)).toBe(147);
+    expect(Math.round(farthest.km / 1e6)).toBe(152);
+    const { endMs: nextYear } = at('Does the distance change anything?');
+    expect(Math.abs(orbitState('earth', nextYear).nearest.ms - nextYear)).toBeLessThan(HOUR_MS);
+  });
+
+  test('distance: 7%. Tilt: five times. And a longer northern summer', () => {
+    const { timeMs, endMs } = at('Nearest in January');
+    expect(Math.round(100 * (sunlight(0, timeMs).distanceFactor / sunlight(0, endMs).distanceFactor - 1))).toBe(7);
+    const { juneSolstice, septemberEquinox, decemberSolstice } = seasons(2027);
+    const watts = (t: number) => sunlight(PARIS.latDeg, t).wattsPerM2;
+    expect(Math.abs(watts(juneSolstice) / watts(decemberSolstice) - 5)).toBeLessThan(0.3);
+    expect(orbitState('earth', endMs).speedKmS).toBeLessThan(orbitState('earth', timeMs).speedKmS);
+    const summer = (septemberEquinox - juneSolstice) / DAY_MS, winter = (seasons(2028).marchEquinox - decemberSolstice) / DAY_MS;
+    expect(summer - winter).toBeGreaterThan(4.5);
+    expect(summer - winter).toBeLessThan(5);
+  });
+
   test('equal day and night at the equinox, everywhere', () => {
     for (const latDeg of [-60, -34, 0, 49, 65]) {
       expect(Math.abs(daylightHours({ latDeg, lonDeg: 0 }, seasons(2027).marchEquinox) - 12)).toBeLessThan(0.5);
     }
   });
 
-  test('the Earth is closest to the Sun in early January', () => {
-    const closest = SearchPlanetApsis(Body.Earth, new Date('2026-12-20T00:00:00Z'));
-    expect(closest.kind).toBe(0);
-    expect(closest.time.date.toISOString()).toMatch(/^2027-01-03/);
-  });
 });

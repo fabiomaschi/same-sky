@@ -11,7 +11,7 @@ const tour: Tour = {
   steps: [
     { title: 'still', text: '', time: '2027-01-01T00:00:00Z', panes: [{ id: 'a', view: orbit(1) }], layers: { ecliptic: true } },
     { title: 'forwards', text: '', rate: 3600, playing: true, stopAt: '2027-01-01T06:00:00Z' },
-    { title: 'inherits the end', text: '', panes: [{ id: 'a', view: orbit(3) }], bodyScale: 5 },
+    { title: 'inherits the end', text: '', highlight: 'Ori', panes: [{ id: 'a', view: orbit(3) }], bodyScale: 5 },
     { title: 'backwards', text: '', rate: -3600, playing: true, stopAt: '2027-01-01T03:00:00Z', layout: 'columns',
       panes: [{ id: 'a', view: orbit(4) }, { id: 'b', view: orbit(5) }] },
   ],
@@ -19,6 +19,7 @@ const tour: Tour = {
 const other: Tour = { ...tour, id: 'other' };
 
 let store: Store;
+let pointedAt: string | null;
 let flights: { view: Viewpoint; pane: number; ms: number; arrive: () => void }[];
 let player: TourPlayer;
 
@@ -31,10 +32,12 @@ beforeEach(() => {
   vi.useFakeTimers({ now: Date.parse('2026-05-05T12:00:00Z') });
   store = new Store({ ...defaultState(), timeMs: Date.parse('2020-02-02T00:00:00Z'), playing: false, selected: 'mars' });
   flights = [];
+  pointedAt = null;
   const view: CameraPilot = {
     flyTo: (target, { pane = 0, ms = 1500 } = {}) => new Promise((resolve) => {
       flights.push({ view: target, pane, ms, arrive: () => { store.setView(target, pane); resolve(); } });
     }),
+    highlightConstellation: (id) => { pointedAt = id; },
   };
   player = new TourPlayer(store, view, [tour, other]);
 });
@@ -148,4 +151,15 @@ test('tells listeners about every step and about the end', () => {
   unsubscribe();
   player.start('t');
   expect(seen).toEqual([0, 1, null]);
+});
+
+test('a highlight lasts for its own step only', () => {
+  player.start('t', 2);
+  expect(pointedAt).toBe('Ori');
+  player.next();
+  expect(pointedAt).toBeNull();
+  player.previous();
+  expect(pointedAt).toBe('Ori');
+  player.stop();
+  expect(pointedAt).toBeNull();
 });

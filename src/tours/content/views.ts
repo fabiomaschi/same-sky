@@ -1,20 +1,21 @@
 /** Shorthands that keep the tour files readable. They only build the plain objects of core/types.ts. */
-import type { BodyId, OrbitView, Pane, SurfaceView } from '../../core/types';
+import { t } from '../../core/i18n';
+import type { BodyId, OrbitView, Pane, StarsView, SurfaceView } from '../../core/types';
 
 interface City { placeName: string; latDeg: number; lonDeg: number }
 
 export const PARIS: City = { placeName: 'Paris', latDeg: 48.857, lonDeg: 2.352 };
 export const LIBREVILLE: City = { placeName: 'Libreville', latDeg: 0.416, lonDeg: 9.467 };
-export const CAPE_TOWN: City = { placeName: 'Cape Town', latDeg: -33.925, lonDeg: 18.424 };
-export const LUXOR: City = { placeName: 'Luxor', latDeg: 25.687, lonDeg: 32.64 };
-export const CAIRO: City = { placeName: 'Cairo', latDeg: 30.044, lonDeg: 31.236 };
-export const ATHENS: City = { placeName: 'Athens', latDeg: 37.984, lonDeg: 23.728 };
+export const CAPE_TOWN: City = { placeName: t({ en: 'Cape Town', fr: 'Le Cap' }), latDeg: -33.925, lonDeg: 18.424 };
+export const LUXOR: City = { placeName: t({ en: 'Luxor', fr: 'Louxor' }), latDeg: 25.687, lonDeg: 32.64 };
+export const CAIRO: City = { placeName: t({ en: 'Cairo', fr: 'Le Caire' }), latDeg: 30.044, lonDeg: 31.236 };
+export const ATHENS: City = { placeName: t({ en: 'Athens', fr: 'Athènes' }), latDeg: 37.984, lonDeg: 23.728 };
 export const NEW_DELHI: City = { placeName: 'New Delhi', latDeg: 28.614, lonDeg: 77.209 };
 export const NAIROBI: City = { placeName: 'Nairobi', latDeg: -1.286, lonDeg: 36.817 };
 export const SYDNEY: City = { placeName: 'Sydney', latDeg: -33.869, lonDeg: 151.209 };
 export const MAR_DEL_PLATA: City = { placeName: 'Mar del Plata', latDeg: -38.0, lonDeg: -57.55 };
 /** A hair away from the pole itself, where every direction would be south. */
-export const NORTH_POLE: City = { placeName: 'North Pole', latDeg: 89.99, lonDeg: 0 };
+export const NORTH_POLE: City = { placeName: t({ en: 'the North Pole', fr: 'Le pôle Nord' }), latDeg: 89.99, lonDeg: 0 };
 
 /** Standing in a city, looking towards a compass direction (0 = N, 90 = E) and height above the horizon. */
 export const lookFrom = (city: City, lookAzDeg: number, lookAltDeg: number, fovDeg = 70): SurfaceView =>
@@ -41,11 +42,22 @@ export const farSide = (fovDeg: number): OrbitView => around('moon', 300_000, 18
  */
 export const moonAllMonth = (): Pane => ({
   id: 'moon-all-month',
-  title: 'From the Earth',
-  view: trackFrom({ ...NORTH_POLE, placeName: 'the Earth' }, 'moon', 0.95),
+  title: t({ en: 'From the Earth', fr: 'Depuis la Terre' }),
+  view: trackFrom({ ...NORTH_POLE, placeName: t({ en: 'the Earth', fr: 'la Terre' }) }, 'moon', 0.95),
   layers: {
     ground: false, atmosphere: false, horizonGrid: false, orbits: false, shadowCones: false, bodyLabels: false,
   },
+});
+
+/**
+ * The stars from outside, cut in two by the horizon of a city. By default all of them on one ball around the
+ * Earth, coloured by what is up at this moment, with the camera a little above the horizon.
+ */
+export const starsAround = (
+  city: City, more: Partial<Omit<StarsView, 'kind' | keyof City>> = {},
+): StarsView => ({
+  kind: 'stars', ...city, arrangement: 'dome', colorBy: 'now', frame: 'stars',
+  distanceLy: 330, azimuthDeg: 0, elevationDeg: 18, fovDeg: 45, ...more,
 });
 
 export const HOUR = 3600;
