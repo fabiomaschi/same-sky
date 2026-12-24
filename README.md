@@ -41,13 +41,15 @@ parties and collects nothing about its visitors.
 Positions come from [Astronomy Engine](https://github.com/cosinekitty/astronomy), and the tests compare them with
 published values from NASA, JPL Horizons and the US Naval Observatory. Some things are simplified on purpose:
 
+- Very fast time moves in whole days when you stand on the ground, because a flashing sky can trigger seizures.
 - Planets are shown at their true size unless you enlarge them with the size slider. Distances are always true.
 - Stars do not drift over the centuries, and air does not bend light at the horizon, so sunrise is a few minutes off
   from almanacs.
 - Clouds, twilight colours and the landscape are illustrations.
 - The view of the Milky Way from outside is a model. Nobody has ever photographed it from there.
 
-**Never look at the real Sun without certified eclipse glasses.**
+**Never look at the real Sun without certified eclipse glasses, and never through binoculars, a telescope or a camera,
+not even with the glasses on.**
 
 ## Build on it
 

@@ -1,5 +1,5 @@
-import { bodyOrientation, bodyPosition } from '../../astro';
-import { dot, normalize, rotate, scale, sub } from '../../core/vec';
+import { BODIES, bodyOrientation, bodyPosition } from '../../astro';
+import { DEG, dot, length, normalize, rotate, scale, sub } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
 import { apparentSunPosition, moonSunlight, sunCoveredBy } from '../apparent';
 import type { FrameContext } from '../layer';
@@ -56,6 +56,7 @@ function compute(ctx: FrameContext): SkyConditions {
     up: surface?.up ?? [0, 1, 0],
     pole,
   };
+  if (!surface && base.visible && layers.atmosphere) return throughThinAir(base, cameraKm, timeMs);
   if (!surface || surface.body !== 'earth' || !layers.atmosphere) return base;
 
   const moonDirection = normalize(sub(bodyPosition('moon', timeMs), cameraKm));
@@ -75,10 +76,32 @@ function compute(ctx: FrameContext): SkyConditions {
     effectiveAltDeg,
     moonlight,
     limitingMagnitude: eye - 0.3 + telescopeGain(ctx.camera.fov),
-    darkness: Math.min(1, Math.max(0, (eye - 1.5) / 5)) ** 1.5,
-    milkyWay: Math.max(0, (eye - 4.2) / 2.3),
+    darkness: darknessFor(eye),
+    milkyWay: milkyWayFor(eye),
   };
 }
+
+/** Height over which the sky turns from black to its colour on the ground, km. */
+const AIR_SCALE_KM = 20;
+
+/** On the way down to the ground, or up from it, the stars fade as the daylight around the camera grows. */
+function throughThinAir(space: SkyConditions, cameraKm: Vec3, timeMs: number): SkyConditions {
+  const fromEarth = sub(cameraKm, bodyPosition('earth', timeMs));
+  const air = Math.exp(-Math.max(0, length(fromEarth) - BODIES.earth.radiusKm) / AIR_SCALE_KM);
+  if (air < 0.01) return space;
+  const sunAltDeg = Math.asin(dot(normalize(fromEarth), space.sunDirection)) / DEG;
+  const eye = nakedEyeLimit(sunAltDeg);
+  const mix = (inSpace: number, onGround: number): number => inSpace + (onGround - inSpace) * air;
+  return {
+    ...space,
+    limitingMagnitude: mix(space.limitingMagnitude, space.limitingMagnitude + eye - 6.5),
+    darkness: mix(1, darknessFor(eye)),
+    milkyWay: mix(1, milkyWayFor(eye)),
+  };
+}
+
+const darknessFor = (eyeLimit: number): number => Math.min(1, Math.max(0, (eyeLimit - 1.5) / 5)) ** 1.5;
+const milkyWayFor = (eyeLimit: number): number => Math.max(0, (eyeLimit - 4.2) / 2.3);
 
 const cache = new WeakMap<FrameContext, SkyConditions>();
 

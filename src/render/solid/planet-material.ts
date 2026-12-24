@@ -66,7 +66,9 @@ vec3 shade(vec3 normal, vec3 toSun, vec3 toEye, float sunHeight, vec2 sunlight) 
   color += vec3(1.0, 0.93, 0.8) * glint * water * (1.0 - cloud) * day;
 
   vec3 cities = texture2D(nightMap, vMapUv).rgb;
-  color += cities * cities * vec3(3.0, 2.4, 1.6) * (1.0 - 0.75 * cloud) * smoothstep(0.03, -0.12, sunHeight);
+  // Seen from close by, the glow of a city would be one huge bright pixel of the map.
+  float afar = smoothstep(10.0, 250.0, length(eyeKm - vPointKm));
+  color += cities * cities * vec3(3.0, 2.4, 1.6) * (1.0 - 0.75 * cloud) * smoothstep(0.03, -0.12, sunHeight) * afar;
 
   // Looking through more air towards the edge of the disc.
   float edge = pow(1.0 - max(dot(normal, toEye), 0.0), 3.0);

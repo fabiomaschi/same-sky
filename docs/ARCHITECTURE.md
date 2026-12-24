@@ -21,6 +21,9 @@ UI, a shared link and a test all steer the simulation in the same way.
 
 `src/core/types.ts` documents the frames and units. Read it first.
 
+**Links are untrusted.** `src/core/url.ts` checks every field of a shared link. When you add a field to `SimState`,
+add its check there, or links will silently drop it.
+
 ## Public APIs
 
 ### `src/astro/index.ts`
@@ -39,6 +42,7 @@ moonPhase(timeMs): { angleDeg; illuminated: 0..1; name: MoonPhaseName; ageDays }
 nextMoonPhase(targetAngleDeg: 0|90|180|270, fromMs, direction?: 1|-1): number
 seasons(year): { marchEquinox, juneSolstice, septemberEquinox, decemberSolstice }  // ms
 findEclipses(fromMs, count, direction?: 1|-1): EclipseEvent[]
+  // published times; the renderer corrects for aberration, so the picture matches within seconds
   // { type:'solar'|'lunar', kind:'total'|'annular'|'partial'|'penumbral', peakMs, greatest?: {latDeg, lonDeg}, obscuration }
 localSolarEclipse({latDeg, lonDeg}, fromMs): { kind, startMs, peakMs, endMs, obscuration, sunAltDeg, totalStartMs?, totalEndMs? }
 starVisibility(decDeg, latDeg): 'always' | 'rises-and-sets' | 'never'
@@ -61,7 +65,8 @@ TEXTURES: { earthDay, earthNight, earthClouds, moon, sun, mercury, ..., saturnRi
 ```ts
 class View3D {
   constructor(host: HTMLElement, store: Store)
-  readonly ready: Promise<void>                  // first frame with all assets on screen
+  readonly ready: Promise<void>                  // first frame with all assets on screen; rejects if the
+                                                 // stars cannot be loaded (drawing carries on)
   render(): void                                 // called once per animation frame
   flyTo(view: Viewpoint, opts?: { pane?: number; ms?: number }): Promise<void>
   dispose(): void

@@ -3,7 +3,7 @@ import { BODIES, bodyPosition, findEclipses, nextMoonPhase } from '../../src/ast
 import { length, normalize, sub } from '../../src/core/vec';
 import { apparentSunPosition } from '../../src/render/apparent';
 import { drawnScale } from '../../src/render/solid/scale';
-import { honestOpacity, shadowGapKm, type Caster } from '../../src/render/solid/shadow-geometry';
+import { entryKm, honestOpacity, shadowGapKm, umbraLengthKm, type Caster } from '../../src/render/solid/shadow-geometry';
 
 const HOUR = 3_600_000;
 
@@ -43,6 +43,22 @@ describe('shadow cones', () => {
       const solar = eclipses.some((e) => e.type === 'solar' && Math.abs(e.peakMs - t) < 12 * HOUR);
       if (!solar) expect(seemsToTouch('moon', t, 8)).toBe(false);
     }
+  });
+  it('of the Moon miss an enlarged Earth in an annular eclipse, where the tip ends in front of it', () => {
+    const annular = eclipses.find((e) => e.type === 'solar' && e.kind === 'annular')!;
+    expect(seemsToTouch('moon', annular.peakMs, 8)).toBe(false);
+  });
+  it('have a gap that does not jump at the tip', () => {
+    const sunKm = 1.5e8, tip = umbraLengthKm('moon', sunKm);
+    const gap = (along: number): number => shadowGapKm('moon', 'umbra', [1, 0, 0], sunKm, [along, 9000, 0], 6371);
+    expect(gap(tip - 1)).toBeCloseTo(9000 - 6371, 0);
+    expect(gap(tip + 1)).toBeCloseTo(9000 - 6371, 0);
+    expect(gap(tip + 12_000)).toBeCloseTo(15_000 - 6371, 0);
+  });
+  it('end where they enter a ball', () => {
+    expect(entryKm([1, 0, 0], [100, 3, 0], 5)).toBeCloseTo(96);
+    expect(entryKm([1, 0, 0], [100, 6, 0], 5)).toBeNull();
+    expect(entryKm([1, 0, 0], [-100, 0, 0], 5)).toBeNull();
   });
   it('always shows shadows at true size', () => {
     for (const gap of [-1e4, 1, 100, 1e5]) expect(honestOpacity(gap, gap)).toBe(1);
