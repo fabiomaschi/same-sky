@@ -12,16 +12,45 @@ Nobody listed here endorses this project. If you add a file to `public/`, add it
 | `public/data/stars.json` | `stars.8.json`, `starnames.json` |
 | `public/data/constellations.json` | `constellations.json`, `constellations.lines.json` |
 
-- **Source:** [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, commit `7e720a3`
+- **Source:** [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, commit `7e720a3`; for the distances,
+  see below
 - **Licence:** BSD-3-Clause, full text at the end of this file
 - **Data behind it:** star positions, magnitudes and colours come from the
   [Extended Hipparcos Compilation](https://cdsarc.cds.unistra.fr/viz-bin/cat/V/137D) (Anderson and Francis, 2012)
 - **Changes:** kept stars to magnitude 6.5 and about 150 of the proper names; turned longitudes into right ascensions;
-  moved the corners of the constellation figures onto the exact star positions; joined the two halves of Serpens;
-  reworded some English names. Rebuild with `node scripts/data/build-sky.mjs`.
+  turned the corners of the constellation figures into references to catalogue stars; joined the two halves of Serpens;
+  repaired a few star designations; reworded some English names; added French names. Rebuild with
+  `node scripts/data/build-sky.mjs`.
+
+### Star distances
+
+- **Source:** parallaxes from [Wikidata](https://www.wikidata.org/), which quotes the original measurements
+- **Licence:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- **Who measured them:** the European Space Agency's Hipparcos mission, mostly in the new reduction by
+  [van Leeuwen, 2007](https://doi.org/10.1051/0004-6361:20078357), and its Gaia mission (Gaia Collaboration, DR2 and
+  EDR3); for a few stars the General Catalogue of Trigonometric Stellar Parallaxes
+- **Corrections for single stars:** Alpha Centauri from [Akeson et al., 2021](https://doi.org/10.3847/1538-3881/abfaff),
+  Betelgeuse from [Joyce et al., 2020](https://doi.org/10.3847/1538-4357/abb8db), Mintaka, Alnitak, Alnilam and Hatysa
+  from [Oplištilová et al., 2023](https://doi.org/10.1051/0004-6361/202245272), the Pleiades from
+  [Melis et al., 2014](https://doi.org/10.1126/science.1256101)
+- **Changes:** turned into light-years, with a mark for each star that says how far to trust it. About 40 stars have no
+  useful measurement: they get the typical distance of similar stars and are marked as unknown. The rules are in
+  `scripts/data/distances.mjs`.
+
+ESA's own catalogues of the two missions are CC BY-NC, which would not allow every use of this project. They were not
+copied: the numbers come from Wikidata, whose editors publish them under CC0.
 
 We chose this over the larger [HYG database](https://codeberg.org/astronexus/hyg) because HYG is CC BY-SA: whoever
 changes the star file would have to share it under the same licence. HYG was used only to double-check positions.
+
+## Tides
+
+- `public/data/tides.json`: the rise and fall of the sea at Boston on each day of 2025
+- **Source:** station 8443970 of the [NOAA Center for Operational Oceanographic Products and
+  Services](https://tidesandcurrents.noaa.gov/stationhome.html?id=8443970), verified high and low water
+- **Licence:** public domain, as a work of the United States government
+- **Changes:** averaged to one value a day, the mean of the high waters minus the mean of the low waters. Rebuild with
+  `node scripts/data/build-tides.mjs`.
 
 ## Textures from NASA
 

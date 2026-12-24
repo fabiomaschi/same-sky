@@ -49,6 +49,13 @@ describe('searchPlaces', () => {
     expect(names('washington dc')[0]).toBe('Washington, D.C.');
   });
 
+  it('understands French names too', () => {
+    expect(names('londres')[0]).toBe('London');
+    expect(names('le caire')[0]).toBe('Cairo');
+    expect(names('pole nord')[0]).toBe('North Pole');
+    expect(names('suisse')).toContain('Geneva');
+  });
+
   it('puts names that start with the query first, then later words, then countries', () => {
     expect(names('pa').slice(0, 3)).toEqual(['Panama City', 'Papeete', 'Paris']);
     expect(names('york')).toContain('New York');

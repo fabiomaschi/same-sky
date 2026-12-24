@@ -14,3 +14,6 @@ export {
   type EclipseEvent, type EclipseKind, type LocalSolarEclipse,
 } from './eclipses';
 export { starVisibility, visibleSkyFraction, type StarVisibility } from './stars';
+export { orbitState, type OrbitingBody, type OrbitPoint, type OrbitState } from './orbit';
+export { AVERAGE_TIDE, MEAN_MOON_DISTANCE_KM, SUN_TIDE, tideState, type TideState } from './tides';
+export { SOLAR_CONSTANT, sunlight, type Sunlight } from './sunlight';

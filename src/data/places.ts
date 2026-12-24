@@ -1,10 +1,13 @@
+import { language, locale } from '../core/i18n';
 import type { Place } from '../core/types';
+import { fold } from './fold';
 
 type Row = [name: string, country: string, latDeg: number, lonDeg: number, timeZone: string];
 
 /**
  * Cities and a few remarkable spots, spread over all latitudes so that skies can be compared.
- * To add one, append a row: latitude north positive, longitude east positive, IANA time zone.
+ * To add one, append a row: latitude north positive, longitude east positive, IANA time zone. Where the French name of
+ * the city or the country is different, add it to FRENCH below.
  */
 const ROWS: Row[] = [
   // Poles and polar regions
@@ -127,7 +130,7 @@ const ROWS: Row[] = [
   ['Addis Ababa', 'Ethiopia', 9.03, 38.74, 'Africa/Addis_Ababa'],
   ['Lagos', 'Nigeria', 6.524, 3.379, 'Africa/Lagos'],
   ['Accra', 'Ghana', 5.604, -0.187, 'Africa/Accra'],
-  ['Abidjan', "Côte d'Ivoire", 5.36, -4.008, 'Africa/Abidjan'],
+  ['Abidjan', 'Côte d’Ivoire', 5.36, -4.008, 'Africa/Abidjan'],
   ['Kampala', 'Uganda', 0.348, 32.583, 'Africa/Kampala'],
   ['Libreville', 'Gabon', 0.416, 9.467, 'Africa/Libreville'],
   ['Nairobi', 'Kenya', -1.286, 36.817, 'Africa/Nairobi'],
@@ -213,32 +216,77 @@ const ROWS: Row[] = [
   ['Christchurch', 'New Zealand', -43.532, 172.637, 'Pacific/Auckland'],
 ];
 
-export const PLACES: Place[] = ROWS
-  .map(([name, country, latDeg, lonDeg, timeZone]) => ({ name, country, latDeg, lonDeg, timeZone }))
-  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
+/** French names, where they differ from the English ones. For cities, regions and countries alike. */
+const FRENCH: Record<string, string> = {
+  // Places
+  'North Pole': 'Pôle Nord', 'South Pole': 'Pôle Sud', 'McMurdo Station': 'Base McMurdo',
+  'Concordia Station': 'Base Concordia', 'Rothera Station': 'Base Rothera', Murmansk: 'Mourmansk',
+  'Saint Petersburg': 'Saint-Pétersbourg', Edinburgh: 'Édimbourg', Moscow: 'Moscou', Copenhagen: 'Copenhague',
+  Warsaw: 'Varsovie', London: 'Londres', 'Greenwich Observatory': 'Observatoire de Greenwich', Brussels: 'Bruxelles',
+  Kyiv: 'Kiev', Vienna: 'Vienne', Basel: 'Bâle', Bern: 'Berne', Geneva: 'Genève', Bucharest: 'Bucarest',
+  Barcelona: 'Barcelone', Lisbon: 'Lisbonne', Athens: 'Athènes', Yakutsk: 'Iakoutsk', Novosibirsk: 'Novossibirsk',
+  Ulaanbaatar: 'Oulan-Bator', Tbilisi: 'Tbilissi', Tashkent: 'Tachkent', Beijing: 'Pékin', Seoul: 'Séoul',
+  Tehran: 'Téhéran', Kabul: 'Kaboul', Beirut: 'Beyrouth', Baghdad: 'Bagdad', Lhasa: 'Lhassa', Kathmandu: 'Katmandou',
+  Dubai: 'Dubaï', Riyadh: 'Riyad', Dhaka: 'Dacca', Mecca: 'La Mecque', Hanoi: 'Hanoï', Mumbai: 'Bombay',
+  Manila: 'Manille', Bengaluru: 'Bangalore', 'Ho Chi Minh City': 'Hô Chi Minh-Ville', Singapore: 'Singapour',
+  Algiers: 'Alger', Marrakesh: 'Marrakech', Cairo: 'Le Caire', Luxor: 'Louxor', Timbuktu: 'Tombouctou',
+  'Addis Ababa': 'Addis-Abeba', 'Dar es Salaam': 'Dar es Salam', 'Cape Town': 'Le Cap', Montreal: 'Montréal',
+  'Washington, D.C.': 'Washington', Havana: 'La Havane', 'Mexico City': 'Mexico', 'Guatemala City': 'Guatemala',
+  'Panama City': 'Panama', Brasília: 'Brasilia', Asunción: 'Asuncion', 'Easter Island': 'Île de Pâques',
 
-/** Lower case, no accents, no punctuation: "Tromsø" -> "tromso", "Washington, D.C." -> "washington dc". */
-const fold = (text: string): string =>
-  text.toLowerCase().normalize('NFD').replace(/\p{Mark}/gu, '')
-    .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/ł/g, 'l').replace(/ı/g, 'i')
-    .replace(/[^\p{Letter}\p{Number}\s-]/gu, '').replace(/[\s-]+/g, ' ').trim();
+  // Countries and regions
+  'Arctic Ocean': 'Océan Arctique', Antarctica: 'Antarctique', 'Svalbard, Norway': 'Svalbard, Norvège',
+  Greenland: 'Groenland', 'United States': 'États-Unis', Norway: 'Norvège', Russia: 'Russie', Finland: 'Finlande',
+  Iceland: 'Islande', Estonia: 'Estonie', Sweden: 'Suède', Latvia: 'Lettonie', 'United Kingdom': 'Royaume-Uni',
+  Denmark: 'Danemark', Lithuania: 'Lituanie', Ireland: 'Irlande', Germany: 'Allemagne', Netherlands: 'Pays-Bas',
+  Poland: 'Pologne', Belgium: 'Belgique', Czechia: 'Tchéquie', Austria: 'Autriche', Hungary: 'Hongrie',
+  Switzerland: 'Suisse', Slovenia: 'Slovénie', Italy: 'Italie', Serbia: 'Serbie', Romania: 'Roumanie',
+  Bulgaria: 'Bulgarie', Spain: 'Espagne', Greece: 'Grèce', 'Canary Islands, Spain': 'Îles Canaries, Espagne',
+  Mongolia: 'Mongolie', Japan: 'Japon', Georgia: 'Géorgie', Uzbekistan: 'Ouzbékistan', Türkiye: 'Turquie',
+  China: 'Chine', 'South Korea': 'Corée du Sud', Lebanon: 'Liban', Iraq: 'Irak', Israel: 'Israël', India: 'Inde',
+  Nepal: 'Népal', 'United Arab Emirates': 'Émirats arabes unis', Taiwan: 'Taïwan', 'Saudi Arabia': 'Arabie saoudite',
+  Thailand: 'Thaïlande', Malaysia: 'Malaisie', Indonesia: 'Indonésie', 'Bali, Indonesia': 'Bali, Indonésie',
+  Algeria: 'Algérie', Tunisia: 'Tunisie', Morocco: 'Maroc', Egypt: 'Égypte', Sudan: 'Soudan', Senegal: 'Sénégal',
+  Ethiopia: 'Éthiopie', Uganda: 'Ouganda', 'DR Congo': 'RD Congo', Tanzania: 'Tanzanie', Zambia: 'Zambie',
+  Mauritius: 'Maurice', Namibia: 'Namibie', 'South Africa': 'Afrique du Sud',
+  'Hawaii, United States': 'Hawaï, États-Unis', Mexico: 'Mexique', 'Puerto Rico': 'Porto Rico', Colombia: 'Colombie',
+  Brazil: 'Brésil', Ecuador: 'Équateur', Peru: 'Pérou', Bolivia: 'Bolivie', Chile: 'Chili', Argentina: 'Argentine',
+  'Falkland Islands': 'Îles Malouines', 'Papua New Guinea': 'Papouasie-Nouvelle-Guinée', Australia: 'Australie',
+  'Tahiti, French Polynesia': 'Tahiti, Polynésie française', Fiji: 'Fidji', 'New Zealand': 'Nouvelle-Zélande',
+};
 
-const INDEX = PLACES.map((place) => ({ place, name: fold(place.name), country: fold(place.country) }));
+const inFrench = (name: string): string => FRENCH[name] ?? name;
+const inCurrentLanguage = (name: string): string => (language === 'fr' ? inFrench(name) : name);
+
+/** Each place with its names in every language, so that "London" and "Londres" are both found. */
+const INDEX = ROWS
+  .map(([name, country, latDeg, lonDeg, timeZone]) => ({
+    place: { name: inCurrentLanguage(name), country: inCurrentLanguage(country), latDeg, lonDeg, timeZone },
+    names: [fold(name), fold(inFrench(name))],
+    countries: [fold(country), fold(inFrench(country))],
+  }))
+  .sort((a, b) => a.place.name.localeCompare(b.place.name, locale));
+
+/** All places from A to Z, with names in the current language. */
+export const PLACES: Place[] = INDEX.map(({ place }) => place);
 
 /**
- * Find places by name or country, ignoring case and accents. Best matches first: start of the name,
- * start of a later word, start of the country, then anywhere. An empty query lists places from A to Z.
+ * Find places by name or country, in any language, ignoring case and accents. Best matches first: start of the
+ * name, start of a later word, start of the country, then anywhere. An empty query lists places from A to Z.
  */
 export function searchPlaces(query: string, limit = 10): Place[] {
   const q = fold(query);
-  const rank = (name: string, country: string): number => {
-    if (name.startsWith(q)) return 0;
-    if (name.includes(` ${q}`)) return 1;
-    if (country.startsWith(q) || country.includes(` ${q}`)) return 2;
-    return `${name} ${country}`.includes(q) ? 3 : Infinity;
+  const starts = (text: string): boolean => text.startsWith(q);
+  const startsLater = (text: string): boolean => text.includes(` ${q}`);
+  const contains = (text: string): boolean => text.includes(q);
+  const rank = (names: string[], countries: string[]): number => {
+    if (names.some(starts)) return 0;
+    if (names.some(startsLater)) return 1;
+    if (countries.some(starts) || countries.some(startsLater)) return 2;
+    return [...names, ...countries].some(contains) ? 3 : Infinity;
   };
   return INDEX
-    .map(({ place, name, country }) => ({ place, rank: rank(name, country) }))
+    .map(({ place, names, countries }) => ({ place, rank: rank(names, countries) }))
     .filter((match) => match.rank < Infinity)
     .sort((a, b) => a.rank - b.rank) // stable, so ties stay alphabetical
     .slice(0, limit)
