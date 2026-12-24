@@ -79,7 +79,7 @@ export const eclipses: Tour = {
     },
     {
       title: 'Why not every month?',
-      text: 'The Moon passes between us and the Sun **every month**, at New Moon. So why is there no eclipse each time?\n\nLook at the New Moon of 6 May 2027. On the left, we float close to it: its shadow passes more than 30,000 km **above** the Earth. Missed! Seen from the Sun, the Moon passes above us too.',
+      text: 'The Moon passes between us and the Sun **every month**, at New Moon. So why is there no eclipse each time?\n\nLook at the New Moon of 6 May 2027. On the left, we float close to it: its shadow passes more than 30,000 km **above** the Earth. Missed! (Both shadows run away from us side by side, like train tracks. They do not touch.) Seen from the Sun, the Moon passes above us too.',
       time: '2027-05-06T10:59:00Z',
       layout: 'columns',
       panes: [

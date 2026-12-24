@@ -4,14 +4,16 @@ An interactive 3D simulation of the Earth, the Moon, the Sun, the planets and th
 Stand in any city, on the Moon or out in space, move time forwards and backwards, and see why the sky looks the way
 it does.
 
-![Orion over Zurich, Libreville and Cape Town at the same moment](docs/images/same-stars.jpg)
+![Orion at the same moment over Paris, Libreville and Cape Town: upright, on its side, upside down](docs/images/same-stars.jpg)
 
 It began with a question at a family table: **do people in the north, at the equator and in the south see the same
 stars?** The app lets you find out for yourself, and then explains it.
 
-| | |
+| The Moon's shadow near Iceland, 12 August 2026 | The same eclipse, 44 minutes later in Burgos, Spain |
 |---|---|
-| ![The Moon's shadow on the Earth, 12 August 2026](docs/images/eclipse-space.jpg) | ![The phases of the Moon, from space and from the ground](docs/images/moon-phases.jpg) |
+| ![The Earth from space with a small dark spot next to Greenland](docs/images/eclipse-space.jpg) | ![The black disc of the Moon in front of the Sun, above an orange horizon](docs/images/eclipse-ground.jpg) |
+
+![A guided tour: the last quarter Moon, from above and as seen from the Earth](docs/images/moon-phases.jpg)
 
 ## What you can do
 

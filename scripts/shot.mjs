@@ -36,9 +36,10 @@ async function worker() {
       await page.screenshot({ path: `${outDir}/${scene.name}.png` });
       console.log(`[${scene.name}] ok`);
     } catch (e) { complain('failed', e.message); }
-    await page.close();
+    void page.close().catch(() => {});
   }
 }
 await Promise.all(Array.from({ length: Math.min(3, scenes.length) }, worker));
-await browser.close();
+// Chrome occasionally never answers the request to close; exiting ends it anyway.
+await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]);
 process.exit(failed ? 1 : 0);
