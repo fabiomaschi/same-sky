@@ -1,13 +1,13 @@
 /** Ready-made viewpoints and arrangements of views. */
 import { skyPosition, surfaceFrame } from '../astro';
-import { defaultState } from '../core/store';
+import { defaultState, paneTime } from '../core/store';
 import type { BodyId, Layout, OrbitView, Pane, SimState, StarsView, SurfaceView, Viewpoint } from '../core/types';
 import { add, angleBetweenDeg, AU_KM, conjugate, cross, DEG, latLonToBody, normalize, rotate, scale } from '../core/vec';
 import type { MoonSite } from '../data';
 import { paneRects } from '../render';
 import { starsFrame } from '../render/camera';
 import type { UiContext } from './context';
-import { activeView, placeOf, type Spot } from './observer';
+import { activeView, placeOf, timeZoneAt, type Spot } from './observer';
 import { S } from './strings';
 import { fromWallTime, toWallTime } from './time';
 
@@ -82,6 +82,33 @@ export function outsideView(spot: Spot, timeMs: number): StarsView {
     elevationDeg: Math.asin(camera[1]) / DEG, fovDeg: 45,
   };
 }
+
+/** The Earth from the side, with its axis upright: the line that Polaris stands on. */
+export const axisView = (spot: Spot, timeMs: number): StarsView =>
+  ({ ...outsideView(spot, timeMs), elevationDeg: 6, distanceLy: GLOBE_DISTANCE_LY * 1.12 });
+
+/** From 21 June to 21 December. */
+const HALF_YEAR_DAYS = 183;
+
+/**
+ * One night in June next to one night in December, seen from the same side. The camera looks along the line between
+ * the seasons, so the summer sky lies on one side of the ball and the winter sky on the other.
+ */
+export function compareNights(state: Readonly<SimState>): Partial<SimState> {
+  const spot = homeOf(state), zone = timeZoneAt(spot.latDeg, spot.lonDeg);
+  const { year } = toWallTime(paneTime(state), zone);
+  const view: StarsView = {
+    ...outsideView(spot, state.timeMs), colorBy: 'night', azimuthDeg: 0, elevationDeg: 8,
+    // An upright window has room above and below, a wide one needs some for the title and the legend.
+    distanceLy: GLOBE_DISTANCE_LY * (innerHeight > innerWidth ? 0.95 : 1.5),
+  };
+  return {
+    ...withoutEnlargement(state), layout: 'pair', activePane: 0, playing: false,
+    timeMs: fromWallTime({ year, month: 6, day: 21, hour: 22, minute: 0, second: 0 }, zone),
+    panes: [{ id: 'night-june', view }, { id: 'night-december', view, daysLater: HALF_YEAR_DAYS }],
+  };
+}
+export const isComparingNights = ({ panes }: Readonly<SimState>): boolean => panes.some(({ daysLater }) => daysLater !== undefined);
 
 /** The same stars and the same moment, for somebody else. */
 export const outsideFor = (view: StarsView, spot: Spot): StarsView =>
@@ -199,7 +226,7 @@ export function arrange(layout: Layout, state: Readonly<SimState>): Partial<SimS
   }
   // Keep looking through the view that was active, without the title and layers of its old role.
   const kept = state.panes[state.activePane]!;
-  return { ...withoutEnlargement(state), layout, panes: [{ id: 'main', view: kept.view }], activePane: 0 };
+  return { ...withoutEnlargement(state), layout, panes: [{ id: 'main', view: kept.view }], activePane: 0, timeMs: paneTime(state) };
 }
 
 /** Everything as on the first visit: the Earth from space, now, in one view, with the usual layers and true sizes. */

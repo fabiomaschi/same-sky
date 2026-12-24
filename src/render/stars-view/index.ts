@@ -11,6 +11,7 @@ import { FiguresLayer } from './figures';
 import { GlobeLayer } from './globe';
 import { PlaneLayer } from './plane';
 import { StarCloudLayer } from './star-cloud';
+import { SunLayer } from './sun';
 
 export { directionTo, stageOf, type Stage } from './stage';
 export { starPoint } from './star-cloud';
@@ -21,7 +22,7 @@ export function createStarsViewLayers(
 ): SceneLayer[] {
   return [
     new LazyLayer(loadMilkyWayTexture().then((texture) => new BallLayer(texture)), 'optional'),
-    new PlaneLayer(), new CapsLayer(), new GlobeLayer(maps),
+    new PlaneLayer(), new CapsLayer(), new GlobeLayer(maps), new SunLayer(),
     new LazyLayer(Promise.all([constellations, stars]).then(([all, catalog]) => new FiguresLayer(all, catalog, highlight))),
     new LazyLayer(stars.then((catalog) => new StarCloudLayer(catalog))),
   ];

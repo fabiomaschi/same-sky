@@ -1,5 +1,5 @@
 import { BODIES } from '../astro';
-import { BODY_IDS, type BodyId, type Layout, type Place, type Viewpoint } from '../core/types';
+import { BODY_IDS, type BodyId, type Place, type Viewpoint } from '../core/types';
 import { MOON_SITES, searchPlaces } from '../data';
 import { portraitOf } from '../render';
 import { createCombobox } from './combobox';
@@ -12,7 +12,7 @@ import { activeView, nearestPlace, type Spot } from './observer';
 import type { Panel } from './panels';
 import { SAME_PLACE_KM } from './place-names';
 import {
-  arrange, EARTH_AND_MOON, earthFromMoonSite, homeOf, INNER_PLANETS, MILKY_WAY, outsideFor, outsideView, SOLAR_SYSTEM, standAt,
+  arrange, EARTH_AND_MOON, earthFromMoonSite, homeOf, INNER_PLANETS, isComparingNights, MILKY_WAY, outsideFor, outsideView, SOLAR_SYSTEM, standAt,
   standOnMoon,
 } from './presets';
 import { S } from './strings';
@@ -36,7 +36,12 @@ function tabOf(view: Viewpoint): TabId {
 export function createViewpointPanel(ctx: UiContext, onGo: () => void): Panel & { findCity(): void } {
   const go = (view: Viewpoint): void => { void ctx.view.flyTo(view); onGo(); };
   const goToSpot = (spot: Spot): void => {
-    const view = activeView(ctx.store.get());
+    const state = ctx.store.get(), view = activeView(state);
+    if (isComparingNights(state)) {
+      state.panes.forEach((pane, i) => { if (pane.view.kind === 'stars') void ctx.view.flyTo(outsideFor(pane.view, spot), { pane: i }); });
+      onGo();
+      return;
+    }
     // Out among the stars, another city means another horizon through the same stars.
     go(view.kind === 'stars' ? outsideFor(view, spot) : standAt(spot, view));
   };
@@ -190,7 +195,7 @@ function galaxyPage(go: (view: Viewpoint) => void): HTMLElement {
 /* ------------------------------------------------------------------------ layouts */
 
 function layoutPicker(ctx: UiContext, onGo: () => void): HTMLElement {
-  const buttons = (Object.keys(S.view.layouts) as Layout[]).map((layout) => {
+  const buttons = (Object.keys(S.view.layouts) as (keyof typeof S.view.layouts)[]).map((layout) => {
     const button = h('button', { type: 'button', class: 'layout-button', title: S.view.layouts[layout] }, {
       click: () => { ctx.store.set(arrange(layout, ctx.store.get())); onGo(); },
     }, h('span', { class: `layout-picture layout-${layout}` }), S.view.layoutsShort[layout]);

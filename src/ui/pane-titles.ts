@@ -1,11 +1,13 @@
+import { paneTime } from '../core/store';
 import type { SimState } from '../core/types';
 import { paneRects } from '../render';
 import type { UiContext } from './context';
-import { paneTitle } from './describe';
+import { datedTitle, paneTitle } from './describe';
 import { h, setAttr, setPressed, setText } from './dom';
 import { formatNumber } from './format';
-import { LOW_INSET_PX } from './presets';
+import { isComparingNights, LOW_INSET_PX } from './presets';
 import { S } from './strings';
+import { DAY } from './time';
 
 const MARGIN_PX = 8;
 
@@ -39,7 +41,8 @@ export function createPaneTitles(ctx: UiContext): HTMLElement {
       button.hidden = !rect || !pane || (fillsWindow && !pane.title && !enlarged);
       if (!rect || !pane || button.hidden) return;
       const active = i === state.activePane;
-      const title = enlarged ? S.view.enlarged(formatNumber(state.bodyScale)) : paneTitle(pane);
+      const title = enlarged ? S.view.enlarged(formatNumber(state.bodyScale))
+        : isComparingNights(state) && !pane.title ? datedTitle(pane, paneTime(state, i)) : paneTitle(pane);
       const above = state.layout === 'inset' && i === 1 && rect.height < LOW_INSET_PX;
       button.classList.toggle('above', above);
       setText(button, title);
@@ -55,7 +58,8 @@ export function createPaneTitles(ctx: UiContext): HTMLElement {
 
   let previous: Readonly<SimState> | null = null;
   ctx.onChange((state) => {
-    if (previous && previous.layout === state.layout && previous.panes === state.panes
+    const sameDate = !isComparingNights(state) || Math.floor(state.timeMs / DAY) === Math.floor((previous?.timeMs ?? 0) / DAY);
+    if (previous && sameDate && previous.layout === state.layout && previous.panes === state.panes
       && previous.activePane === state.activePane && previous.bodyScale === state.bodyScale) return;
     previous = state;
     place(state);

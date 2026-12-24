@@ -4,15 +4,15 @@
  */
 import { beforeAll, describe, expect, test } from 'vitest';
 import {
-  BODIES, bodyPosition, directionToAzAlt, findEclipses, localSolarEclipse, moonPhase, nextMoonPhase, orbitState, riseSet,
+  BODIES, bodyOrientation, bodyPosition, nightOf, skyOfNight, directionToAzAlt, findEclipses, localSolarEclipse, moonPhase, nextMoonPhase, orbitState, riseSet,
   seasons, skyPosition, starVisibility, SUN_TIDE, sunlight, surfaceFrame, tideState, visibleSkyFraction,
 } from '../../src/astro';
-import { defaultState } from '../../src/core/store';
+import { defaultState, paneTime } from '../../src/core/store';
 import type { SurfaceView, Vec3 } from '../../src/core/types';
 import {
-  add, angleBetweenDeg, AU_KM, cross, DEG, dot, length, normalize, raDecToWorld, scale, sub,
+  add, angleBetweenDeg, AU_KM, cross, DEG, dot, length, normalize, raDecToWorld, rotate, scale, sub,
 } from '../../src/core/vec';
-import { DISTANCE_QUALITY, loadStars, loadTideRecord, type StarCatalog, type TideRecord } from '../../src/data';
+import { DISTANCE_QUALITY, loadStars, loadTideRecord, starIndexByHip, type StarCatalog, type TideRecord } from '../../src/data';
 import { apparentSunPosition, sunCoveredBy } from '../../src/render/apparent';
 import { TOURS } from '../../src/tours';
 import {
@@ -366,6 +366,26 @@ describe('same-stars', () => {
     expect(STARS.Polaris[1]).toBeGreaterThan(89);
     expect(starVisibility(STARS.Polaris[1], PARIS.latDeg)).toBe('always');
     for (const name of CROSS) expect(starVisibility(STARS[name][1], PARIS.latDeg)).toBe('never');
+  });
+
+  test('the axis points at Polaris, 0.6 degrees beside it, a little more than the full Moon', () => {
+    const { timeMs } = at('The star above the axis');
+    const pole = rotate(bodyOrientation('earth', timeMs), [0, 1, 0]);
+    const polaris = directionOf(starIndexByHip(stars, 11767));
+    expect(angleBetweenDeg(pole, polaris).toFixed(1)).toBe('0.6');
+    expect(skyPosition('moon', { body: 'earth', ...PARIS }, timeMs).angularDiameterDeg).toBeLessThan(0.6);
+  });
+
+  test('one night in June and one in December: hours of darkness, share of the sky, Orion by day', () => {
+    const state = { ...defaultState(), ...at('One night in June, one night in December') };
+    const [june, december] = [paneTime(state, 0), paneTime(state, 1)];
+    expect([june, december].map((ms) => new Date(ms).toISOString().slice(5, 10))).toEqual(['06-21', '12-21']);
+    expect([june, december].map((ms) => Math.round(nightOf(PARIS.latDeg, ms).darkHours))).toEqual([4, 13]);
+    expect([june, december].map((ms) => Math.round(skyOfNight(PARIS.latDeg, ms).seen * 100))).toEqual([62, 79]);
+    // Orion never shows in the dark of the June night, and does in December.
+    const shows = (ms: number) => Array.from({ length: 144 }, (_, i) => ms + (i - 72) * HOUR_MS / 6)
+      .some((time) => star('Alnilam', PARIS, time).altDeg > 0 && sky('sun', PARIS, time).altDeg < -12);
+    expect([june, december].map(shows)).toEqual([false, true]);
   });
 
   test('Cape Town misses the north, Libreville misses hardly anything', () => {

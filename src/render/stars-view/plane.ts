@@ -40,7 +40,7 @@ export class PlaneLayer implements SceneLayer {
     const { uniforms } = this.object.material;
     uniforms.uRadius.value = stage.plane;
     uniforms.uSpread.value = stage.spread;
-    uniforms.uFill.value = 1 - 0.35 * stage.ever;
+    uniforms.uFill.value = 1 - 0.35 * stage.ever - 0.7 * stage.night;
     // Local x = east, y = north, z = up: the front of the disc is its upper side.
     const turn = new Matrix4().makeBasis(new Vector3(...stage.east), new Vector3(...stage.north), new Vector3(...stage.up));
     this.object.quaternion.setFromRotationMatrix(turn);

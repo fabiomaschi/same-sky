@@ -1,6 +1,6 @@
 /** What the visitor is looking for: a star, a constellation or a body. Selecting it, and pointing the camera at it. */
 import { BODIES } from '../astro';
-import type { Store } from '../core/store';
+import { paneTime, type Store } from '../core/store';
 import type { BodyId, Vec3 } from '../core/types';
 import { DISTANCE_QUALITY, loadConstellations, loadStars, starIndexByHip, starName, type Constellation, type StarCatalog } from '../data';
 import { portraitOf, type View3D } from '../render';
@@ -115,13 +115,13 @@ export class Finder {
 
   showAmongStars(sky: SkyTarget): void {
     const state = this.store.get(), view = activeView(state);
-    const outside = view.kind === 'stars' ? view : outsideView(homeOf(state), state.timeMs);
+    const outside = view.kind === 'stars' ? view : outsideView(homeOf(state), paneTime(state));
     this.fly({ ...outside, arrangement: sky.distanceLy === null ? 'dome' : 'space' }, sky);
   }
 
   private fly(from: ReturnType<typeof activeView>, sky: SkyTarget): void {
     const state = this.store.get();
     const { width, height } = this.view.paneRects()[state.activePane]!;
-    void this.view.flyTo(aimAt(from, sky, state.timeMs, width / height, homeOf(state)));
+    void this.view.flyTo(aimAt(from, sky, paneTime(state), width / height, homeOf(state)));
   }
 }

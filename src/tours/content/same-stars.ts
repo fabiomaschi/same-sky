@@ -8,6 +8,9 @@ const orionInParis = [{ id: 'main', title: t({ en: 'Paris, looking south', fr: '
 /** From here the planes of our cities, all near the same meridian, are seen edge-on when a day begins and ends. */
 const SIDE_ON = 330;
 
+/** From between the seasons: the summer sky on one side of the ball, the winter sky on the other. */
+const nightOfParis = starsAround(PARIS, { colorBy: 'night', distanceLy: 400, azimuthDeg: 0, elevationDeg: 8 });
+
 export const sameStars: Tour = {
   id: 'same-stars',
   title: t({ en: 'Do we all see the same stars?', fr: 'Voyons-nous tous les mêmes étoiles ?' }),
@@ -15,7 +18,7 @@ export const sameStars: Tour = {
     en: 'A family question. See the sky of Paris, the equator and Cape Town from outside, cut in two by an endless plane.',
     fr: 'Une question de famille. Voyez de l’extérieur le ciel de Paris, de l’équateur et du Cap, coupé en deux par un plan sans fin.',
   }),
-  minutes: 14,
+  minutes: 16,
   steps: [
     {
       title: t({ en: 'Three friends look up', fr: 'Trois amis lèvent les yeux' }),
@@ -55,8 +58,8 @@ export const sameStars: Tour = {
     {
       title: t({ en: 'The plane sweeps through the stars', fr: 'Le plan balaie les étoiles' }),
       text: t({
-        en: 'The stars stand still now, and the Earth **turns**. It carries Paris around, and the plane of Paris swings along with it.\n\nOn one side, the plane uncovers new stars: they turn golden, they **rise**. On the other side, it swallows stars: they **set**. One day, one round.',
-        fr: 'Les étoiles ne bougent plus, et c’est la Terre qui **tourne**. Elle emporte Paris, et le plan de Paris bascule avec elle.\n\nD’un côté, le plan découvre de nouvelles étoiles : elles deviennent dorées, elles **se lèvent**. De l’autre, il en avale : elles **se couchent**. Un jour, un tour.',
+        en: 'The stars stand still now, and the Earth **turns**. It carries Paris around, and the plane of Paris swings along with it.\n\nOn one side, the plane uncovers new stars: they turn golden, they **rise**. On the other side, it swallows stars: they **set**. One day, one round.\n\nWatch the **Sun** as well. When it is above the plane, it is day in Paris, and the blue sky hides the stars.',
+        fr: 'Les étoiles ne bougent plus, et c’est la Terre qui **tourne**. Elle emporte Paris, et le plan de Paris bascule avec elle.\n\nD’un côté, le plan découvre de nouvelles étoiles : elles deviennent dorées, elles **se lèvent**. De l’autre, il en avale : elles **se couchent**. Un jour, un tour.\n\nRegardez aussi le **Soleil**. Quand il est au-dessus du plan, il fait jour à Paris, et le ciel bleu cache les étoiles.',
       }),
       time: '2027-01-08T20:45:00Z',
       rate: 1.6 * HOUR,
@@ -76,6 +79,19 @@ export const sameStars: Tour = {
       playing: true,
       stopAt: '2027-01-09T20:41:00Z',
       panes: [{ id: 'main', title: t({ en: 'The stars of Paris: always, sometimes, never', fr: 'Les étoiles de Paris : toujours, parfois, jamais' }), view: starsAround(PARIS, { colorBy: 'ever', distanceLy: 380, azimuthDeg: SIDE_ON, elevationDeg: 12 }) }],
+      layers: { starNames: true },
+    },
+    {
+      title: t({ en: 'The star above the axis', fr: 'L’étoile au bout de l’axe' }),
+      text: t({
+        en: 'The thin blue line is the **axis of the Earth**, the line it turns around. Follow it upwards: it leads almost exactly to **Polaris**. They miss each other by only 0.6 degrees, a little more than the width of the full Moon.\n\nThat is why Polaris hardly moves while all the other stars circle around it. It is a lucky chance: the axis sways very slowly, and long ago it pointed at other stars.',
+        fr: 'La fine ligne bleue est l’**axe de la Terre**, la ligne autour de laquelle elle tourne. Suivez-la vers le haut : elle mène presque exactement à l’**Étoile polaire**, à 0,6 degré près. C’est à peine plus que la largeur de la pleine Lune.\n\nVoilà pourquoi l’Étoile polaire ne bouge presque pas, alors que toutes les autres tournent autour d’elle. C’est un heureux hasard : l’axe oscille très lentement, et il pointait autrefois vers d’autres étoiles.',
+      }),
+      time: '2027-01-08T20:45:00Z',
+      rate: 1.6 * HOUR,
+      playing: true,
+      stopAt: '2027-01-09T20:41:00Z',
+      panes: [{ id: 'main', title: t({ en: 'Paris, the Earth’s axis and Polaris', fr: 'Paris, l’axe de la Terre et l’Étoile polaire' }), view: starsAround(PARIS, { distanceLy: 380, azimuthDeg: SIDE_ON, elevationDeg: 6 }) }],
       layers: { starNames: true },
     },
     {
@@ -175,6 +191,21 @@ export const sameStars: Tour = {
       time: '2027-06-08T12:10:00Z',
       panes: [{ id: 'main', title: t({ en: 'Paris at lunch time, without the blue sky', fr: 'Paris en début d’après-midi, sans le ciel bleu' }), view: lookFrom(PARIS, 180, 45, 80) }],
       layers: { atmosphere: false, bodyLabels: true, constellationNames: true },
+      transitionMs: 0,
+    },
+    {
+      title: t({ en: 'One night in June, one night in December', fr: 'Une nuit de juin, une nuit de décembre' }),
+      text: t({
+        en: 'Back outside. **Golden** is everything that Paris can see during one single night, from dusk to dawn. **Blue** is up only while it is bright, like Orion in June. **Grey** never comes up.\n\nIn June, the sky of Paris is really dark for only 4 hours, in December for 13. So a winter night shows more: 79 percent of the whole sky, against 62 percent in June.',
+        fr: 'Retour à l’extérieur. En **doré**, tout ce que Paris peut voir en une seule nuit, du crépuscule à l’aube. En **bleu**, ce qui n’est levé que lorsqu’il fait clair, comme Orion en juin. En **gris**, ce qui ne se lève jamais.\n\nEn juin, il ne fait vraiment noir à Paris que pendant 4 heures, contre 13 en décembre. Une nuit d’hiver en montre donc plus : 79 % de tout le ciel, contre 62 % en juin.',
+      }),
+      time: '2027-06-21T23:51:00Z',
+      layout: 'pair',
+      panes: [
+        { id: 'june', title: t({ en: 'Paris in June: 62%', fr: 'Paris en juin : 62 %' }), view: nightOfParis },
+        { id: 'december', title: t({ en: 'Paris in December: 79%', fr: 'Paris en décembre : 79 %' }), view: nightOfParis, daysLater: 183 },
+      ],
+      layers: { atmosphere: true, bodyLabels: false, constellationNames: false },
       transitionMs: 0,
     },
     {

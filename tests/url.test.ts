@@ -27,7 +27,7 @@ const withView = (view: unknown) => ({ panes: [{ id: 'main', view }] });
 describe('shareable links', () => {
   it('round-trip every kind of view', () => {
     for (const view of views) {
-      const state: SimState = { ...defaultState(), panes: [{ id: 'main', title: 'Hi', view, layers: { ground: false } }] };
+      const state: SimState = { ...defaultState(), panes: [{ id: 'main', title: 'Hi', view, layers: { ground: false }, daysLater: 183 }] };
       expect(decodeState(encodeState(state), radii, translated)).toEqual(state);
     }
   });
@@ -102,6 +102,7 @@ describe('the clock', () => {
     expect(stepsWholeDays(fast)).toBe(false); // seen from space
     const ground = { ...fast, panes: [{ id: 'main', view: zurich }] };
     expect(stepsWholeDays(ground)).toBe(true);
+    expect(stepsWholeDays({ ...fast, ...withView(views.find((view) => view.kind === 'stars')) } as typeof fast)).toBe(true); // the horizon would whirl
     expect(stepsWholeDays({ ...ground, rate: 86_400 })).toBe(false);
     expect(stepsWholeDays({ ...ground, layers: { ...ground.layers, atmosphere: false } })).toBe(false);
   });

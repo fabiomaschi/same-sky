@@ -25,7 +25,7 @@ export function paneRects(layout: Layout, paneCount: number, width: number, heig
     }];
   }
 
-  const stacked = height > width;
+  const stacked = layout === 'columns' && height > width;
   const total = stacked ? height : width;
   const size = (total - GAP * (paneCount - 1)) / paneCount;
   return Array.from({ length: paneCount }, (_, i) => {

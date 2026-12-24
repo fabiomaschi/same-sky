@@ -11,7 +11,7 @@ export type Picked = { body: BodyId } | { star: number };
 export interface InputHost {
   paneAt(x: number, y: number): number;
   view(pane: number): Viewpoint | null;
-  timeMs(): number;
+  timeMs(pane: number): number;
   degPerPx(pane: number): number;
   activePane(): number;
   activate(pane: number): void;
@@ -76,7 +76,7 @@ export class PaneInput {
     const step = this.momentum.take(this.instant.matches ? 1 : 1 - Math.exp(-seconds * 1000 / GLIDE_MS));
     if (!step || !view) return;
     let next = view;
-    if (step.dx !== 0 || step.dy !== 0) next = drag(next, step.dx, step.dy, this.engine.degPerPx(this.pane), this.engine.timeMs());
+    if (step.dx !== 0 || step.dy !== 0) next = drag(next, step.dx, step.dy, this.engine.degPerPx(this.pane), this.engine.timeMs(this.pane));
     if (step.zoom !== 0 && next.kind !== 'free') next = zoom(next, Math.exp(step.zoom));
     this.engine.apply(this.pane, next);
     this.momentum.carryOn(next);
@@ -90,7 +90,7 @@ export class PaneInput {
     for (const key of this.keys) MOVE_KEYS[key].forEach((v, i) => { move[i] += v; });
     if (view.kind === 'free') {
       const step = this.speed * seconds;
-      this.engine.apply(pane, glide(view, [move[0] * step, move[1] * step, move[2] * step], this.engine.timeMs()));
+      this.engine.apply(pane, glide(view, [move[0] * step, move[1] * step, move[2] * step], this.engine.timeMs(pane)));
       return;
     }
     // Everywhere else W A S D turn the camera and Q E zoom.

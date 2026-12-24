@@ -68,7 +68,7 @@ function readState(raw: Fields, radiiKm: Readonly<Record<BodyId, number>>): Part
     if (!Array.isArray(raw.panes) || raw.panes.length < 1 || raw.panes.length > MAX_PANES) fail();
     state.panes = raw.panes.map((entry, index) => pane(entry, index, radiiKm));
     state.layout = 'single';
-    if (raw.layout !== undefined && state.panes.length > 1) state.layout = oneOf<Layout>(raw.layout, ['single', 'inset', 'columns']);
+    if (raw.layout !== undefined && state.panes.length > 1) state.layout = oneOf<Layout>(raw.layout, ['single', 'inset', 'columns', 'pair']);
     state.activePane = clamp(Math.trunc(number(raw.activePane ?? 0)), 0, state.panes.length - 1);
   }
   return state;
@@ -87,6 +87,7 @@ function pane(value: unknown, index: number, radiiKm: Readonly<Record<BodyId, nu
     ...(raw.title !== undefined && { title: text(raw.title) }),
     view: view(record(raw.view), radiiKm),
     ...(raw.layers !== undefined && { layers: layers(raw.layers) }),
+    ...(raw.daysLater !== undefined && { daysLater: clamp(Math.trunc(number(raw.daysLater)), -366, 366) }),
   };
 }
 
@@ -139,7 +140,7 @@ function view(raw: Fields, radiiKm: Readonly<Record<BodyId, number>>): Viewpoint
         lonDeg: wrap(number(raw.lonDeg)),
         placeName: text(raw.placeName),
         arrangement: oneOf(raw.arrangement, ['dome', 'space']),
-        colorBy: oneOf(raw.colorBy, ['now', 'ever']),
+        colorBy: oneOf(raw.colorBy, ['now', 'night', 'ever']),
         frame: oneOf(raw.frame, ['stars', 'horizon']),
         distanceLy: clamp(number(raw.distanceLy), 1, 1_000_000),
         azimuthDeg: wrap(number(raw.azimuthDeg)),

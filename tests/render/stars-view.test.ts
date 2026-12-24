@@ -1,13 +1,13 @@
 import { Body, DefineStar, Equator, Observer } from 'astronomy-engine';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bodyPosition, directionToAzAlt, skyPosition, starVisibility, surfaceFrame, type StarVisibility } from '../../src/astro';
+import { bodyPosition, DARK_SUN_ALT_DEG, directionToAzAlt, skyOfNight, skyPosition, starVisibility, surfaceFrame, type StarVisibility } from '../../src/astro';
 import type { StarsView, Vec3 } from '../../src/core/types';
 import { conjugate, dot, length, LY_KM, multiply, normalize, rotate, sub } from '../../src/core/vec';
 import { loadStars, type StarCatalog } from '../../src/data';
 import { cameraPose, LIMITS } from '../../src/render/camera';
 import { blendStars } from '../../src/render/flight';
 import { drag, zoom } from '../../src/render/navigate';
-import { ALWAYS_UP, HEIGHT_NOW, horizonOf, NEVER_UP, STAR_SIDE, type Horizon } from '../../src/render/stars-view/halves';
+import { ALWAYS_UP, HEIGHT_NOW, horizonOf, NEVER_UP, SEEN_AT_NIGHT, STAR_SIDE, type Horizon } from '../../src/render/stars-view/halves';
 import { ringRadii } from '../../src/render/stars-view/plane';
 import { fetchFromDisk } from '../data/public-fetch';
 
@@ -17,13 +17,16 @@ const PLACES = [
 ] as const;
 const TIMES = ['2026-03-20T00:00:00Z', '2026-06-21T13:30:00Z', '2026-12-24T21:00:00Z', '1950-10-01T04:00:00Z'].map((t) => Date.parse(t));
 
+const HOUR = 3_600_000;
+
 /** The text that is compiled into the shader, run as JavaScript. */
 const rule = (text: string): ((star: Vec3, h: Horizon) => number) => {
-  const run = new Function('dot', 'star', 'up', 'nearPole', 'cosLat', `return ${text};`) as
-    (d: typeof dot, star: Vec3, up: Vec3, nearPole: Vec3, cosLat: number) => number;
-  return (star, h) => run(dot, star, h.up, h.nearPole, h.cosLat);
+  const glsl = { dot, acos: Math.acos, sqrt: Math.sqrt, max: Math.max, clamp: (x: number, low: number, high: number) => Math.min(high, Math.max(low, x)) };
+  const names = ['star', 'up', 'nearPole', 'cosLat', 'midnight', 'halfNight'];
+  const run = new Function(...Object.keys(glsl), ...names, `return ${text};`) as (...values: unknown[]) => number;
+  return (star, h) => run(...Object.values(glsl), star, h.up, h.nearPole, h.cosLat, h.midnight, h.halfNight);
 };
-const heightNow = rule(HEIGHT_NOW), alwaysUp = rule(ALWAYS_UP), neverUp = rule(NEVER_UP);
+const heightNow = rule(HEIGHT_NOW), alwaysUp = rule(ALWAYS_UP), neverUp = rule(NEVER_UP), seenAtNight = rule(SEEN_AT_NIGHT);
 /** Sines of angles this close to a border say nothing about the side: 0.03 degrees. */
 const ON_THE_BORDER = 5e-4;
 
@@ -37,7 +40,7 @@ describe('colours of the stars view', () => {
     });
 
   it('uses these very rules in the shader', () => {
-    for (const text of [HEIGHT_NOW, ALWAYS_UP, NEVER_UP]) expect(STAR_SIDE).toContain(text);
+    for (const text of [HEIGHT_NOW, ALWAYS_UP, NEVER_UP, SEEN_AT_NIGHT]) expect(STAR_SIDE).toContain(text);
   });
 
   it.each(PLACES)('%s: a star is "up now" exactly when its altitude is positive', (_, lat, lon) => {
@@ -47,6 +50,34 @@ describe('colours of the stars view', () => {
         const height = heightNow(star, horizon);
         expect(height).toBeCloseTo(Math.sin(directionToAzAlt(ground, star).altDeg * Math.PI / 180), 5);
       }
+    }
+  });
+
+  it.each(PLACES)('%s: a star is "seen at night" exactly when it is up at some dark moment of that day', (name, latDeg, lonDeg) => {
+    for (const time of TIMES) {
+      const horizon = horizonOf(latDeg, lonDeg, time), place = { body: 'earth', latDeg, lonDeg } as const;
+      const dark = Array.from({ length: 361 }, (_, i) => time - 12 * HOUR + i * HOUR / 15)
+        .filter((t) => skyPosition('sun', place, t).altDeg < DARK_SUN_ALT_DEG).map((t) => surfaceFrame('earth', latDeg, lonDeg, t).up);
+      for (const { star } of someStars(97)) {
+        const margin = seenAtNight(star, horizon), highest = Math.max(-1, ...dark.map((up) => dot(star, up)));
+        // The Sun moves on by a degree within that day, and some stars only graze the horizon.
+        if (Math.abs(margin) < 0.05 || Math.abs(highest) < 0.03 || Math.abs(neverUp(star, horizon)) < 0.03) continue;
+        expect(margin > 0 && neverUp(star, horizon) < 0, `${name} ${new Date(time).toISOString()} ${star}`).toBe(highest > 0);
+      }
+    }
+  });
+
+  it.each(PLACES)('%s: the shares of the sky of one night match a count over the whole ball', (_, latDeg, lonDeg) => {
+    const POINTS = 6000;
+    for (const time of TIMES) {
+      const horizon = horizonOf(latDeg, lonDeg, time), counted = { seen: 0, byDay: 0, never: 0 };
+      for (let i = 0; i < POINTS; i++) {
+        const y = 1 - (2 * i + 1) / POINTS, r = Math.sqrt(1 - y * y), turn = i * 2.399963;
+        const star: Vec3 = [r * Math.cos(turn), y, r * Math.sin(turn)];
+        counted[neverUp(star, horizon) > 0 ? 'never' : seenAtNight(star, horizon) > 0 ? 'seen' : 'byDay'] += 1 / POINTS;
+      }
+      const shares = skyOfNight(latDeg, time);
+      for (const key of ['seen', 'byDay', 'never'] as const) expect(Math.abs(shares[key] - counted[key]), key).toBeLessThan(0.006);
     }
   });
 
@@ -83,7 +114,6 @@ const fromEarthLy = (v: StarsView, time: number): Vec3 => {
   const [x, y, z] = sub(cameraPose(v, time).positionKm, bodyPosition('earth', time));
   return [x / LY_KM, y / LY_KM, z / LY_KM];
 };
-const HOUR = 3_600_000;
 
 describe('camera of the stars view', () => {
   it('stands at the wanted distance, height and side, and looks at the Earth', () => {

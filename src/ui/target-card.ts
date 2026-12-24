@@ -1,15 +1,15 @@
 /** About the star or the constellation that is selected: what it is, and how to see it from here. */
 import { starVisibility } from '../astro';
-import { clampTime } from '../core/store';
+import { clampTime, paneTime } from '../core/store';
 import { DISTANCE_QUALITY, distanceText, type StarCatalog } from '../data';
 import { createCard, createFacts, type Fact } from './card';
 import type { State, UiContext } from './context';
 import { formatDate } from './describe';
 import { h, setText } from './dom';
-import { compassPoint, formatAltitude, formatNumber } from './format';
+import { compassPoint, formatAltitude, formatDecimal, formatNumber } from './format';
 import type { FigureTarget, StarTarget } from './finder';
 import { activeView, displayZone, placeOf, timeZoneAt, type Spot } from './observer';
-import { homeOf } from './presets';
+import { axisView, homeOf } from './presets';
 import { comparedToSun, lightLeft, skyNeeded, starColor, SUN_CELSIUS, temperature, timesTheSun, type StarColor } from './star-facts';
 import {
   bestEveningMonth, declination, figureVisibility, isDaylight, nextGoodView, passage, visibleLatitudes, worldToRaDec,
@@ -24,6 +24,9 @@ const DOT_COLORS: Record<StarColor, string> = {
 };
 const FIGURE_COLOR = '#b0bace';
 
+/** Closer to the axis of the Earth than this, a bright star shows where the sky turns. Only Polaris does, and only in our times. */
+const NEAR_AXIS_DEG = 1.5, POLE_STAR_MAGNITUDE = 3;
+
 /** Room for the open card without covering what it is about. */
 const roomy = matchMedia('(min-width: 701px) and (min-height: 621px)');
 
@@ -33,6 +36,7 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
   const kind = h('p', { class: 'target-kind' });
   const visibility = h('p', { class: 'target-visibility' });
   const facts = createFacts();
+  const axis = h('p', { class: 'note target-axis' });
   const story = h('p', { class: 'note' });
 
   const onTarget = (run: (target: SkyThing) => void) => () => {
@@ -60,11 +64,27 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
     }),
   });
 
+  const axisButton = h('button', { type: 'button', class: 'button' }, {
+    click: () => {
+      const state = ctx.store.get();
+      void ctx.view.flyTo(axisView(homeOf(state), paneTime(state)));
+    },
+  }, S.star.axis);
+  const circleButton = h('button', { type: 'button', class: 'button' }, {
+    click: onTarget(({ sky }) => {
+      const state = ctx.store.get(), place = homeOf(state);
+      ctx.store.set({ timeMs: clampTime(nextGoodView(sky.direction, place, state.timeMs) ?? state.timeMs), playing: false });
+      ctx.store.setLayers({ starTrails: true });
+      finder.lookFromGround(sky);
+    }),
+  }, S.star.circle);
+  const axisActions = h('div', { class: 'info-actions' }, {}, axisButton, circleButton);
+
   const card = createCard({
     label: S.star.region,
     onClose: () => { finder.clear(); },
     onToggle: () => { update(ctx.store.get()); },
-  }, kind, visibility, facts.el, story, h('div', { class: 'info-actions' }, {}, lookButton, waitButton, outsideButton, brightest));
+  }, kind, visibility, axis, axisActions, facts.el, story, h('div', { class: 'info-actions' }, {}, lookButton, waitButton, outsideButton, brightest));
 
   let shown = '', wasOpen = false;
   function update(state: State): void {
@@ -82,7 +102,9 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
       card.setExpanded(roomy.matches);
     }
 
-    const place = homeOf(state), { timeMs } = state;
+    const place = homeOf(state), timeMs = paneTime(state);
+    const offAxis = 90 - Math.abs(declination(target.sky.direction, timeMs)), nearAxis = target.type === 'star'
+      && offAxis < NEAR_AXIS_DEG && stars.magnitudes[target.index]! < POLE_STAR_MAGNITUDE;
     const now = passage(target.sky.direction, place, timeMs);
     const color = target.type === 'star' ? DOT_COLORS[starColor(stars.colorIndex[target.index]!)] : FIGURE_COLOR;
     const position = now.altDeg >= 0 ? S.info.inSky(formatAltitude(now.altDeg), compassPoint(now.azDeg)) : S.info.below;
@@ -112,6 +134,9 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
       setText(story, figureStory(target, stars));
       setText(brightest, S.star.brightest(finder.starTarget(stars, brightestOf(target)).name));
     }
+    setText(axis, nearAxis ? axisStory(offAxis, place.latDeg) : '');
+    axisActions.hidden = !nearAxis;
+    circleButton.hidden = visible === 'never';
     const view = activeView(state);
     const fromGround = view.kind === 'surface' && view.body === 'earth';
     lookButton.hidden = now.altDeg < 0 || (isDaylight(place, timeMs) && !fromGround);
@@ -123,6 +148,9 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
   card.el.classList.add('target-card');
   return { el: card.el, collapse: () => { card.setExpanded(false); wasOpen = false; } };
 }
+
+const axisStory = (offAxisDeg: number, latDeg: number): string =>
+  [S.star.axisStory(`${formatDecimal(offAxisDeg, 1)}°`), ...(latDeg > 1 ? [S.star.axisHeight(formatAltitude(latDeg))] : [])].join(' ');
 
 const brightestOf = ({ constellation }: FigureTarget): number => Math.min(...constellation.starIndices.flat());
 

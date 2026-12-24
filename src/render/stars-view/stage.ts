@@ -1,10 +1,9 @@
 /** What all layers of the stars view share for one pane and one frame. Lengths are light years, from the Earth. */
 import { Color, Vector3, type IUniform } from 'three';
-import { bodyPosition } from '../../astro';
+import { bodyOrientation, bodyPosition, DARK_SUN_ALT_DEG } from '../../astro';
 import { STAR_COLORS } from '../../core/palette';
 import { DOME_RADIUS_LY, type StarsView, type Vec3 } from '../../core/types';
 import { add, DEG, dot, length, LY_KM, normalize, rotate, scale, sub } from '../../core/vec';
-import { bodyOrientation } from '../../astro';
 import { smootherstep } from '../flight';
 import type { FrameContext } from '../layer';
 import { smoothstep } from '../solid/smoothstep';
@@ -21,6 +20,12 @@ export interface Stage extends Horizon {
   spread: number;
   /** 0 = colours of this moment … 1 = colours for all times. */
   ever: number;
+  /** 0 … 1: colours for the night of this date. */
+  night: number;
+  /** Camera and Earth see the Sun in this direction. */
+  sun: Vec3;
+  /** 0 = dark or irrelevant … 1 = the blue sky hides the stars. */
+  day: number;
   /** Radius of the drawn part of the horizon plane. */
   plane: number;
   /** Radius of the symbolic Earth. It is always the same size on screen, until it gives way to the galaxy. */
@@ -54,7 +59,7 @@ class Dial {
   }
 }
 
-const dials = new Map<string, { spread: Dial; ever: Dial; seenMs: number }>();
+const dials = new Map<string, { spread: Dial; ever: Dial; night: Dial; seenMs: number }>();
 const cache = new WeakMap<FrameContext, Stage | null>();
 
 /** Null for every other kind of view. */
@@ -66,10 +71,10 @@ export function stageOf(ctx: FrameContext): Stage | null {
 
 function build(view: StarsView, ctx: FrameContext): Stage {
   const now = performance.now();
-  const spreadTarget = view.arrangement === 'space' ? 1 : 0, everTarget = view.colorBy === 'ever' ? 1 : 0;
+  const spreadTarget = view.arrangement === 'space' ? 1 : 0, everTarget = view.colorBy === 'ever' ? 1 : 0, nightTarget = view.colorBy === 'night' ? 1 : 0;
   let dial = dials.get(ctx.pane.id);
   if (!dial || now - dial.seenMs > FORGET_MS) {
-    dials.set(ctx.pane.id, dial = { spread: new Dial(spreadTarget), ever: new Dial(everTarget), seenMs: now });
+    dials.set(ctx.pane.id, dial = { spread: new Dial(spreadTarget), ever: new Dial(everTarget), night: new Dial(nightTarget), seenMs: now });
   }
   dial.seenMs = now;
   const instant = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,14 +83,18 @@ function build(view: StarsView, ctx: FrameContext): Stage {
   const earth = scale(sub(bodyPosition('earth', ctx.timeMs), ctx.cameraKm), 1 / LY_KM), distance = length(earth);
   const halfHeight = Math.tan(ctx.camera.fov * DEG / 2) * distance;
   const across = halfHeight * Math.min(1.6, ctx.width / ctx.height);
+  const horizon = horizonOf(view.latDeg, view.lonDeg, ctx.timeMs);
+  const sun = normalize(sub(bodyPosition('sun', ctx.timeMs), bodyPosition('earth', ctx.timeMs)));
+  const galaxy = spread * smoothstep(Math.log(6000), Math.log(50_000), Math.log(distance));
   return {
-    ...horizonOf(view.latDeg, view.lonDeg, ctx.timeMs),
-    view, earth, distance, spread,
+    ...horizon, view, earth, distance, spread, sun, galaxy,
     ever: dial.ever.read(everTarget, now, instant),
+    night: dial.night.read(nightTarget, now, instant),
+    // From twilight to a Sun just above the horizon. The galaxy is no longer about this moment.
+    day: smoothstep(Math.sin(DARK_SUN_ALT_DEG * DEG), 0.02, dot(sun, horizon.up)) * (1 - galaxy),
     pole: rotate(bodyOrientation('earth', ctx.timeMs), [0, 1, 0]),
     plane: Math.exp(Math.log(DOME_RADIUS_LY) * (1 - spread) + Math.log(0.95 * across) * spread),
     globe: Math.min(0.11 * Math.min(halfHeight, 1.2 * across), 0.13 * DOME_RADIUS_LY / Math.max(spread, 0.05)) * (1 - smoothstep(1200, 4000, distance)),
-    galaxy: spread * smoothstep(Math.log(6000), Math.log(50_000), Math.log(distance)),
     perPx: halfHeight / (ctx.height / 2),
   };
 }
@@ -127,17 +136,23 @@ const color = (hex: string): IUniform<Color> => ({ value: new Color(hex).convert
 /** Uniforms for STAR_SIDE and PLACE_STAR. */
 export const stageUniforms = (): Record<string, IUniform> => ({
   up: { value: new Vector3() }, nearPole: { value: new Vector3() }, cosLat: { value: 1 },
+  midnight: { value: new Vector3() }, halfNight: { value: 0 }, uNight: { value: 0 }, uDay: { value: 0 },
   uEver: { value: 0 }, uEarth: { value: new Vector3() }, uSpread: { value: 0 }, uPlane: { value: 1 },
   uUpColor: color(STAR_COLORS.now.up), uBelowColor: color(STAR_COLORS.now.below),
   uAlwaysColor: color(STAR_COLORS.ever.always), uSometimesColor: color(STAR_COLORS.ever.sometimes),
-  uNeverColor: color(STAR_COLORS.ever.never),
+  uNeverColor: color(STAR_COLORS.ever.never), uHiddenColor: color(STAR_COLORS.now.hidden),
+  uSeenColor: color(STAR_COLORS.night.seen), uByDayColor: color(STAR_COLORS.night.byDay),
 });
 
 export function setStageUniforms(u: Record<string, IUniform>, stage: Stage): void {
   u.up.value.set(...stage.up);
   u.nearPole.value.set(...stage.nearPole);
   u.cosLat.value = stage.cosLat;
+  u.midnight.value.set(...stage.midnight);
+  u.halfNight.value = stage.halfNight;
   u.uEver.value = stage.ever;
+  u.uNight.value = stage.night;
+  u.uDay.value = stage.day;
   u.uEarth.value.set(...stage.earth);
   u.uSpread.value = stage.spread;
   u.uPlane.value = stage.plane;

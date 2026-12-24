@@ -28,6 +28,9 @@ add its check there, or links will silently drop it.
 module can hold translated constants. Switching reloads the page and keeps the state, which travels in the link.
 Links name their language: place names from another one are looked up again by their coordinates (`localName()` in `src/ui`).
 
+**Dates side by side.** All panes share one clock. A pane with `daysLater` shows another day; ask `paneTime(state, index)`
+in the store for the moment that a pane shows, never `state.timeMs`.
+
 **Flashing.** Standing under a daylit sky, days that pass faster than about two per second would flash. `stepsWholeDays()`
 in the store then moves time in whole days. Keep this when you touch time or the sky: flashes can trigger seizures.
 
@@ -60,6 +63,8 @@ tideState(timeMs): { moon; sun; combined; phase; distance; kind: 'spring'|'neap'
   // departure from the average that comes from each cause
 sunlight(latDeg, timeMs): { wattsPerM2; distanceFactor; dayLengthHours; noonAltDeg }
   // daily mean above the air; distanceFactor = 1 at the mean distance, 1.034 in January, 0.967 in July
+nightOf(latDeg, timeMs): { darkHours; midnight: Vec3; halfAngle }  // dark = Sun 12 degrees or more below the horizon
+skyOfNight(latDeg, timeMs): { seen; byDay; never }                // shares of the whole sky during the night of that date
 starVisibility(decDeg, latDeg): 'always' | 'rises-and-sets' | 'never'
 visibleSkyFraction(latDeg): { always; sometimes; never }         // fractions of the whole celestial sphere
 ```

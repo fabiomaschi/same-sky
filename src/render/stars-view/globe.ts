@@ -27,7 +27,7 @@ export class GlobeLayer implements SceneLayer {
 
   constructor(maps: MapLoader) {
     this.globe = new Mesh(new SphereGeometry(1, 64, 32), new ShaderMaterial({
-      uniforms: { map: maps.uniform(TEXTURES.earthDay, '#3b6fb5') },
+      uniforms: { map: maps.uniform(TEXTURES.earthDay, '#3b6fb5'), uSun: { value: new Vector3(1, 0, 0) } },
       vertexShader: `${VERTEX_HEAD}
         varying vec2 vMapUv;
         varying vec3 vNormalView, vPointView;
@@ -37,15 +37,17 @@ export class GlobeLayer implements SceneLayer {
           vPointView = (modelViewMatrix * vec4(position, 1.0)).xyz;
           ${VERTEX_PROJECT}
         }`,
-      // No daylight here: the globe is a sign for "the Earth", lit from the eye.
+      // A sign for "the Earth", so mostly lit from the eye, but its night side is dark enough to be told apart.
       fragmentShader: `${FRAGMENT_HEAD}
         uniform sampler2D map;
+        uniform vec3 uSun;
         varying vec2 vMapUv;
         varying vec3 vNormalView, vPointView;
         void main() {
+          float lit = mix(0.22, 1.0, smoothstep(-0.12, 0.12, dot(normalize(vNormalView), normalize(mat3(viewMatrix) * uSun))));
           float facing = max(dot(normalize(vNormalView), -normalize(vPointView)), 0.0);
           vec3 color = texture2D(map, vMapUv).rgb * 1.5 + vec3(0.01, 0.025, 0.05);
-          gl_FragColor = vec4(color * (0.25 + 0.75 * facing) + vec3(0.10, 0.25, 0.55) * pow(1.0 - facing, 3.0), 1.0);
+          gl_FragColor = vec4(color * lit * (0.25 + 0.75 * facing) + vec3(0.10, 0.25, 0.55) * pow(1.0 - facing, 3.0), 1.0);
           ${FRAGMENT_TAIL}
         }`,
     }));
@@ -66,6 +68,7 @@ export class GlobeLayer implements SceneLayer {
     this.object.position.set(...stage.earth);
     this.globe.visible = this.person.visible = globe / stage.perPx > 1;
     this.globe.quaternion.set(...bodyOrientation('earth', ctx.timeMs));
+    this.globe.material.uniforms.uSun.value.set(...stage.sun);
     this.globe.scale.setScalar(Math.max(globe, 1e-6));
     this.person.position.set(...scale(up, 0.98 * globe));
     this.person.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(...up));
@@ -79,7 +82,7 @@ export class GlobeLayer implements SceneLayer {
 
     const reach = poleReach(stage);
     this.axis.setPoints((i) => scale(stage.pole, i === 0 ? -reach : reach));
-    this.axis.update(ctx, 0.5 * (1 - stage.galaxy));
+    this.axis.update(ctx, 0.75 * (1 - stage.galaxy));
 
     // Circles of the sky belong on the ball. In open space there is nothing to draw them on.
     const onBall = 1 - stage.spread;
@@ -103,8 +106,8 @@ export class GlobeLayer implements SceneLayer {
     }
     if (stage.galaxy < 0.5) {
       const reach = 1.03 * poleReach(stage);
-      say(S.northCelestialPole, scale(stage.pole, reach), { color: '#8fdcf7', priority: 72, sizePx: 11, align: 'center' });
-      say(S.southCelestialPole, scale(stage.pole, -reach), { color: '#8fdcf7', priority: 72, sizePx: 11, align: 'center' });
+      say(S.axisNorth, scale(stage.pole, reach), { color: '#8fdcf7', priority: 72, sizePx: 11, align: 'center' });
+      say(S.axisSouth, scale(stage.pole, -reach), { color: '#8fdcf7', priority: 72, sizePx: 11, align: 'center' });
     }
     return labels;
   }

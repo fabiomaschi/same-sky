@@ -1,5 +1,5 @@
 /** Where fixed points of the sky stand for somebody on the ground, and how many stars are up. Pure geometry. */
-import { bodyOrientation, skyPosition, starVisibility, surfaceFrame, type LatLon, type StarVisibility } from '../astro';
+import { bodyOrientation, DARK_SUN_ALT_DEG, skyPosition, starVisibility, surfaceFrame, type LatLon, type StarVisibility } from '../astro';
 import type { Vec3 } from '../core/types';
 import { angleBetweenDeg, DEG, dot, normalize, raDecToWorld, rotate, scale, sub } from '../core/vec';
 import { MINUTE, SIDEREAL_DAY } from './time';
@@ -60,8 +60,6 @@ export function azAlt(direction: Vec3, place: LatLon, timeMs: number, body: 'ear
   return { azDeg: (Math.atan2(e, n) / DEG + 360) % 360, altDeg: Math.atan2(dot(direction, up), Math.hypot(e, n)) / DEG };
 }
 
-/** With the Sun this far down, stars fill the sky. */
-const NIGHT_SUN_ALT = -12;
 /** With the Sun above this, the sky is too bright for all but a few stars. */
 const DAY_SUN_ALT = -6;
 
@@ -79,7 +77,7 @@ export function nextGoodView(direction: Vec3, place: LatLon, fromMs: number): nu
   const STEP = 20 * MINUTE;
   for (let timeMs = fromMs; timeMs < fromMs + 370 * SIDEREAL_DAY; timeMs += STEP) {
     const { altDeg, nextRiseMs } = passage(direction, place, timeMs);
-    if (altDeg >= wanted && sunAltitude(place, timeMs) < NIGHT_SUN_ALT) return timeMs;
+    if (altDeg >= wanted && sunAltitude(place, timeMs) < DARK_SUN_ALT_DEG) return timeMs;
     // Nothing to look for while it is below the horizon.
     if (altDeg < 0 && nextRiseMs !== null) timeMs = Math.max(timeMs, nextRiseMs - STEP);
   }

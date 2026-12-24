@@ -7,7 +7,7 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { BODIES, directionToAzAlt } from '../astro';
 import { loadConstellations, loadStars, starIndexByHip, starName, type Constellation, type StarCatalog } from '../data';
-import type { Store } from '../core/store';
+import { paneTime, type Store } from '../core/store';
 import { DEG, dot, sub } from '../core/vec';
 import type { BodyId, StarsView, Vec3, Viewpoint } from '../core/types';
 import { apparentSunPosition } from './apparent';
@@ -153,7 +153,6 @@ export class View3D {
     if (this.contextLost || this.width === 0 || this.height === 0) return;
     const now = performance.now();
     this.input.update(now);
-    const { timeMs } = this.store.get();
     const rects = this.paneRects();
 
     this.renderer.setScissorTest(false);
@@ -164,6 +163,7 @@ export class View3D {
 
     const shown: Shown[] = [];
     rects.forEach((rect, i) => {
+      const timeMs = paneTime(this.store.get(), i);
       const { view, pose } = this.currentCamera(i, timeMs, now);
       const before = this.shown[i];
       // A flight that changes scenery, e.g. from space to the ground, dissolves from one to the other.
@@ -281,8 +281,8 @@ export class View3D {
    */
   flyTo(view: Viewpoint, opts: { pane?: number; ms?: number } = {}): Promise<void> {
     const pane = opts.pane ?? this.store.get().activePane;
-    const { timeMs, panes } = this.store.get();
-    if (!panes[pane]) return Promise.resolve();
+    const state = this.store.get(), timeMs = paneTime(state, pane);
+    if (!state.panes[pane]) return Promise.resolve();
     this.endFlight(pane);
     const before = this.shown[pane];
     const from = before ? this.departure(before, timeMs) : null;
@@ -354,7 +354,7 @@ export class View3D {
   private interruptFlight(index: number): void {
     const flight = this.flights.get(index), shown = this.shown[index];
     if (!flight || !shown) return;
-    const { timeMs } = this.store.get();
+    const timeMs = paneTime(this.store.get(), index);
     this.endFlight(index);
     if (flight.fadeOnly) return;
     const { pose } = shown, { to } = flight;
@@ -403,7 +403,7 @@ export class View3D {
     return {
       paneAt: (x, y) => paneAt(this.paneRects(), x, y),
       view: (i) => this.store.get().panes[i]?.view ?? null,
-      timeMs: () => this.store.get().timeMs,
+      timeMs: (i) => paneTime(this.store.get(), i),
       degPerPx: (i) => {
         const p = this.shown[i]?.projection;
         return p ? p.fovDeg / p.rect.height : 0.06;

@@ -107,10 +107,11 @@ export interface StarsView {
    */
   arrangement: 'dome' | 'space';
   /**
-   * now:  up at this moment / below the horizon at this moment.
-   * ever: always up / rises and sets / never seen, from this latitude.
+   * now:   up at this moment / below the horizon at this moment. By day, the stars that are up turn pale.
+   * night: seen at some time of the night on this date / up only while it is bright / never up.
+   * ever:  always up / rises and sets / never seen, from this latitude.
    */
-  colorBy: 'now' | 'ever';
+  colorBy: 'now' | 'night' | 'ever';
   /**
    * stars:   the stars stand still and the horizon sweeps around as the Earth turns. Up = celestial
    *          north pole, azimuth 0 = towards the vernal equinox.
@@ -174,10 +175,13 @@ export interface Pane {
   view: Viewpoint;
   /** Overrides on top of SimState.layers. */
   layers?: Partial<Layers>;
+  /** Shows the moment this many days after the shared clock, to compare seasons side by side. See paneTime(). */
+  daysLater?: number;
 }
 
 /** single: panes[0]. inset: panes[0] full + panes[1] in a corner. columns: side by side. */
-export type Layout = 'single' | 'inset' | 'columns';
+/** columns: next to each other, or on top of each other in an upright window. pair: always next to each other. */
+export type Layout = 'single' | 'inset' | 'columns' | 'pair';
 
 export interface SimState {
   timeMs: number;

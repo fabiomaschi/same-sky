@@ -28,7 +28,8 @@ stars?** The app lets you find out for yourself, and then explains it. It speaks
 - **Compare places** side by side, at the same moment.
 - **Find** any constellation, planet or named star. The app turns towards it, or tells you when it rises, or that it
   never does where you are.
-- **See the stars from outside:** which ones a place on Earth can see now, or ever, on a globe or at their real distances.
+- **See the stars from outside:** which ones a place on Earth can see now, during one night, or ever, on a globe
+  or at their real distances. Put a night in June next to one in December and compare.
 - **Click a star** to learn how far away it is and when its light set out.
 - **Read the real numbers:** distance and speed of the Earth and the Moon, what makes today's tide strong or weak, and
   how much sunlight a place gets over the year.

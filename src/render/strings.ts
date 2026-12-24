@@ -53,6 +53,8 @@ const en = {
   upIn: (place: string): string => `Up in ${place}`,
   symbolicEarth: 'Earth (not to scale)',
   lightYears: (ly: number): string => `${digits(ly)} light ${ly === 1 ? 'year' : 'years'}`,
+  axisNorth: 'Earth’s axis, north',
+  axisSouth: 'Earth’s axis, south',
   alwaysUp: 'Always up',
   neverUp: 'Never seen',
 
@@ -102,6 +104,8 @@ const fr: typeof en = {
   upIn: (place) => `Vers le haut, ${a(place)}`,
   symbolicEarth: 'Terre (pas à l’échelle)',
   lightYears: (ly) => `${digits(ly)} ${ly < 2 ? 'année-lumière' : 'années-lumière'}`,
+  axisNorth: 'Axe de la Terre, nord',
+  axisSouth: 'Axe de la Terre, sud',
   alwaysUp: 'Toujours visibles',
   neverUp: 'Jamais visibles',
 

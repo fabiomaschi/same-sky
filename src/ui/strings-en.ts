@@ -351,6 +351,9 @@ export const en = {
     wait: 'Go to a night when it is up',
     neverDark: 'It is only up in daylight or in the bright summer nights there.',
     amongStars: 'Show it among the stars',
+    axis: 'See the Earth’s axis', circle: 'Watch the sky turn around it',
+    axisStory: (degrees: string) => `The axis of the Earth points almost exactly at this star, only ${degrees} beside it. So it hardly moves, while all the others turn around it.`,
+    axisHeight: (degrees: string) => `Its height above your horizon is about your latitude: ${degrees} here.`,
   },
 
   /** The stars from outside, cut by the horizon of a place. */
@@ -369,6 +372,17 @@ export const en = {
     stand: (place: string) => `Stand in ${place}`,
     colorBy: 'Colours',
     now: 'Up now', nowHint: 'Stars above and below the horizon at this moment',
+    night: 'One night', nightHint: 'What you can see from dusk to dawn on this date, and what is only up while it is bright',
+    /** An empty share leaves only the meaning of the colour. */
+    seen: (share: string) => (share ? `${share} of the sky: seen during this night` : 'Seen during one night'),
+    byDay: (share: string) => (share ? `${share}: only up while it is bright` : 'Only up while it is bright'),
+    notHere: (share: string, place: string) => `${share ? `${share}: never comes` : 'Never comes'} up in ${place}`,
+    darkFor: (place: string, hours: number, minutes: number) => `This night is dark for ${hours} h${minutes ? ` ${minutes} min` : ''} in ${place}.`,
+    neverDark: (place: string) => `At this time of the year it never gets really dark in ${place}.`,
+    nightTitle: (date: string, share: string) => `${date}: ${share} of the sky`,
+    nightTitleBright: (date: string) => `${date}: never dark`,
+    year: 'Let a year pass', stopYear: 'Stop here',
+    compare: 'Compare June and December', oneNight: 'Only one night',
     ever: 'Over the year', everHint: 'Stars that never set, that rise and set, and that never come up at this latitude',
     arrangement: 'Arrangement',
     dome: 'Star globe', domeHint: 'All stars on one ball, as they look from the Earth',

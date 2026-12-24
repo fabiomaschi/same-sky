@@ -76,11 +76,18 @@ const DAY_MS = 86_400_000;
 /** Three flashes per second is the accepted safety limit (WCAG 2.3.1). */
 const MAX_DAYS_PER_SECOND = 2.5;
 
-/** True when the clock advances in whole days, so that the sky does not flash. */
+/**
+ * True when the clock advances in whole days, so that the sky does not flash. Among the stars the horizon would whirl
+ * around several times a second; in whole days it moves on by one degree each, and the seasons pass.
+ */
 export function stepsWholeDays({ rate, panes, layers }: Readonly<SimState>): boolean {
   return Math.abs(rate) > MAX_DAYS_PER_SECOND * 86_400 && panes.some(({ view, layers: own }) =>
-    view.kind === 'surface' && view.body === 'earth' && (own?.atmosphere ?? layers.atmosphere));
+    view.kind === 'stars' || view.kind === 'surface' && view.body === 'earth' && (own?.atmosphere ?? layers.atmosphere));
 }
+
+/** The moment that a pane shows. */
+export const paneTime = ({ timeMs, panes, activePane }: Readonly<SimState>, index = activePane): number =>
+  clampTime(timeMs + (panes[index]?.daysLater ?? 0) * DAY_MS);
 
 /** The ephemeris stays trustworthy well beyond this; textures and star positions less so. */
 export const MIN_TIME = Date.UTC(1600, 0, 1);
