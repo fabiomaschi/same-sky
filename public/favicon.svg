@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".4" r=".75">
+      <stop offset="0" stop-color="#24345f"/>
+      <stop offset="1" stop-color="#0a1024"/>
+    </radialGradient>
+    <linearGradient id="earth" x1=".1" y1=".1" x2=".9" y2=".9">
+      <stop offset="0" stop-color="#8fdcff"/>
+      <stop offset=".5" stop-color="#2f7fe0"/>
+      <stop offset="1" stop-color="#12306f"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#sky)"/>
+  <!-- The orbit passes behind the Earth, then in front of it. -->
+  <g fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round" transform="rotate(-24 32 33)">
+    <path d="M7 33a25 9.5 0 0 1 50 0" opacity=".55"/>
+    <circle cx="32" cy="33" r="14.5" fill="url(#earth)" stroke="none"/>
+    <path d="M7 33a25 9.5 0 0 0 50 0"/>
+  </g>
+  <circle cx="52.4" cy="30.3" r="5.5" fill="#f4f1e6"/>
+  <path d="M14 9l1.500 3.500L19 14l-3.500 1.500L14 19l-1.500-3.500L9 14l3.500-1.500z" fill="#fff"/>
+</svg>
