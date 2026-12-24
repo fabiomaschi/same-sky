@@ -1,6 +1,7 @@
 import './style.css';
 import { BODIES } from './astro';
 import { APP_NAME } from './core/config';
+import { language, t } from './core/i18n';
 import { defaultState, Store } from './core/store';
 import { BODY_IDS, type BodyId } from './core/types';
 import { decodeState } from './core/url';
@@ -9,6 +10,7 @@ import { TourPlayer } from './tours';
 import { mountUI } from './ui';
 
 document.title = APP_NAME;
+document.documentElement.lang = language;
 
 const root = document.querySelector<HTMLElement>('#ui')!;
 const radiiKm = Object.fromEntries(BODY_IDS.map((id) => [id, BODIES[id].radiusKm])) as Record<BodyId, number>;
@@ -40,15 +42,22 @@ requestAnimationFrame(frame);
 
 view.ready.catch((error: unknown) => {
   console.error(error);
-  showProblem('Some of the sky could not be loaded. Please check your connection and reload the page.');
+  showProblem(t({
+    en: 'Some of the sky could not be loaded. Please check your connection and reload the page.',
+    fr: 'Une partie du ciel n’a pas pu être chargée. Vérifiez votre connexion, puis rechargez la page.',
+  }));
 });
 
 function createView(): View3D {
   try {
     return new View3D(document.querySelector<HTMLElement>('#view')!, store);
   } catch (error) {
-    showProblem('This simulation needs 3D graphics (WebGL 2), which this browser does not offer. '
-      + 'Please update it, switch on hardware acceleration, or try another browser.');
+    showProblem(t({
+      en: 'This simulation needs 3D graphics (WebGL 2), which this browser does not offer. '
+        + 'Please update it, switch on hardware acceleration, or try another browser.',
+      fr: 'Cette simulation a besoin de graphismes 3D (WebGL 2), que ce navigateur ne propose pas. '
+        + 'Mettez-le à jour, activez l’accélération matérielle ou essayez un autre navigateur.',
+    }));
     throw error;
   }
 }
