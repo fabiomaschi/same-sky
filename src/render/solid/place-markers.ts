@@ -3,6 +3,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Points, ShaderMaterial, 
 import { bodyOrientation, FLATTENING } from '../../astro';
 import { add, dot, latLonToBody, normalize, rotate, scale } from '../../core/vec';
 import type { Pane, SurfaceView, Vec3 } from '../../core/types';
+import { isBeyondSolarSystem } from '../camera';
 import type { FrameContext, Label, SceneLayer } from '../layer';
 import { RENDER_ORDER } from '../order';
 import { FRAGMENT_HEAD, VERTEX_HEAD, VERTEX_PROJECT } from './glsl';
@@ -60,7 +61,7 @@ export class PlaceMarkersLayer implements SceneLayer {
   }
 
   private markers(ctx: FrameContext): Marker[] {
-    if (ctx.surface || ctx.pane.view.kind === 'galaxy') return [];
+    if (ctx.surface || isBeyondSolarSystem(ctx.pane.view)) return [];
     const all = bodiesInView(ctx), seen = new Set<string>(), markers: Marker[] = [];
     for (const { id, view, layers } of this.panes()) {
       // A pane that switches the ground off only borrows the direction: nobody is standing there.

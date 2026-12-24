@@ -6,27 +6,39 @@
  */
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { BODIES, directionToAzAlt } from '../astro';
+import { loadConstellations, loadStars, starIndexByHip, starName, type Constellation, type StarCatalog } from '../data';
 import type { Store } from '../core/store';
-import { DEG, sub } from '../core/vec';
-import type { BodyId, Viewpoint } from '../core/types';
+import { DEG, dot, sub } from '../core/vec';
+import type { BodyId, StarsView, Vec3, Viewpoint } from '../core/types';
 import { apparentSunPosition } from './apparent';
-import { cameraPose, clamp, isUsablePose, orbitViewFrom, type Pose } from './camera';
+import { cameraPose, clamp, isBeyondSolarSystem, isUsablePose, orbitViewFrom, type Pose } from './camera';
 import {
-  anchoredPose, blendViews, dominantBody, flightDuration, flightPose, focusOf, smootherstep, type PoseSource,
+  anchoredPose, blendStars, blendViews, dominantBody, flightDuration, flightPose, focusOf, smootherstep, type PoseSource,
 } from './flight';
-import { PaneInput, type InputHost } from './input';
+import type { Highlight } from './highlight';
+import { PaneInput, type InputHost, type Picked } from './input';
 import { InsetMask } from './inset-mask';
-import { isHidden, LabelOverlay, project, type Projection } from './labels';
+import { isHidden, LabelOverlay, project, RING_PX, type Projection } from './labels';
 import type { FrameContext, Label, SceneLayer } from './layer';
+import { locate, type Spot } from './locate';
 import { portraitOf } from './navigate';
 import { INSET_RADIUS, paneAt, paneRects, type PaneRect } from './panes';
-import { bodyUnder, createSolidLayers, solidDiscs } from './solid';
+import { bodyUnder, createSolidLayers, MapLoader, solidDiscs } from './solid';
 import { createSkyLayers } from './sky';
+import { starDirectionIn, starUnder, visibleStar } from './star-pick';
+import { constellationPoint, createStarsViewLayers, directionTo, stageOf } from './stars-view';
+import { S } from './strings';
 
 const MAX_PIXEL_RATIO = 2;
 const FADE_MS = 450;
 /** After the user grabs a flying camera it settles onto the nearest proper view this quickly. */
 const SETTLE_MS = 350;
+/** Flights between two views of the stars. */
+const STARS_MS = 1800;
+/** Arriving among the stars, the camera glides the last part of the way outwards. */
+const ARRIVAL_FROM = 0.35;
+/** How close to a star a click has to be, and a hovering mouse, CSS pixels. */
+const STAR_REACH_PX = 14, STAR_HOVER_PX = 6, STAR_HOVER_MAG = 3.5;
 
 interface Flight {
   from: Viewpoint | null;
@@ -50,7 +62,11 @@ const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce
 
 /** Views that look alike enough to change without a fade. */
 const family = (view: Viewpoint): string =>
-  (view.kind === 'surface' ? 'surface' : view.kind === 'galaxy' ? 'galaxy' : 'space');
+  (view.kind === 'orbit' || view.kind === 'free' ? 'space' : view.kind);
+
+export type SkyTarget = { star: number } | { constellation: string };
+/** `underGround`: the ground of a surface view hides it, wherever the camera turns. */
+export interface TargetSpot extends Spot { underGround: boolean }
 
 export class View3D {
   /**
@@ -64,6 +80,9 @@ export class View3D {
   private readonly camera = new PerspectiveCamera(45, 1, 1e-4, 1e12);
   private readonly solidLayers: SceneLayer[];
   private readonly skyLayers: SceneLayer[];
+  private readonly highlight: Highlight = { id: null };
+  private catalog: StarCatalog | null = null;
+  private constellations: readonly Constellation[] = [];
   private readonly overlay = new LabelOverlay();
   private readonly insetMask = new InsetMask();
   private readonly input: PaneInput;
@@ -88,8 +107,16 @@ export class View3D {
     Object.assign(this.renderer.domElement.style, { position: 'absolute', inset: '0', display: 'block' });
     host.append(this.renderer.domElement, this.overlay.canvas);
 
-    this.solidLayers = createSolidLayers(store, this.renderer.capabilities.getMaxAnisotropy());
-    this.skyLayers = createSkyLayers();
+    const stars = needed(S.couldNotLoad.stars, loadStars()), constellations = needed(S.couldNotLoad.constellations, loadConstellations());
+    // Failures are reported through the layers that need the data.
+    void stars.then((catalog) => { this.catalog = catalog; }, () => {});
+    void constellations.then((all) => { this.constellations = all; }, () => {});
+    const maps = new MapLoader(this.renderer.capabilities.getMaxAnisotropy());
+    this.solidLayers = createSolidLayers(store, maps);
+    this.skyLayers = [
+      ...createSkyLayers(stars, constellations, this.highlight),
+      ...createStarsViewLayers(stars, constellations, maps, this.highlight),
+    ];
     for (const layer of this.layers) this.scene.add(layer.object);
 
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost);
@@ -102,7 +129,7 @@ export class View3D {
     this.ready = new Promise((resolve, reject) => {
       this.settleReady = () => {
         if (this.missing.length === 0) resolve();
-        else reject(new Error(`Part of the sky is missing. ${this.missing.join(' ')}`));
+        else reject(new Error(`${S.missing} ${this.missing.join(' ')}`));
       };
     });
     void Promise.allSettled(this.layers.map((l) => l.ready)).then((results) => {
@@ -146,7 +173,10 @@ export class View3D {
       const { labels, projection, ctx } = this.drawPane(i, rect, view, pose, timeMs, inset);
       shown[i] = { view, pose, projection, ctx, timeMs };
       this.drawFade(i, rect, now, inset ? INSET_RADIUS : 0);
-      this.overlay.drawLabels(i, labels, projection, this.store.get().layout === 'inset' ? rects.slice(i + 1) : []);
+      const covered = this.store.get().layout === 'inset' ? rects.slice(i + 1) : [];
+      const chosen = this.selectedStar(ctx);
+      if (chosen) this.overlay.drawRing(chosen.direction, projection, covered);
+      this.overlay.drawLabels(i, chosen ? [...labels.filter((l) => l.star !== chosen.star), chosen] : labels, projection, covered);
       if (inset) this.overlay.drawInsetFrame(rect);
       this.finishFlight(i, now);
     });
@@ -199,6 +229,49 @@ export class View3D {
     return { labels, ctx, projection: { rect, orientation: pose.orientation, fovDeg: camera.fov } };
   }
 
+  /* --------------------------------------------------------------- pointing out */
+
+  /** The name of the selected star, wherever it can be seen. */
+  private selectedStar(ctx: FrameContext): (Label & { star: number }) | null {
+    const { selectedStar: star } = this.store.get();
+    if (star === null || !this.catalog) return null;
+    const index = starIndexByHip(this.catalog, star), direction = visibleStar(ctx, this.catalog, index);
+    return direction && {
+      star, direction, text: starName(this.catalog, index), color: '#9ff5dc', priority: 130, sizePx: 14, offset: [RING_PX + 8, 0],
+    };
+  }
+
+  /** Point out one constellation (IAU abbreviation) in every pane that shows the sky, or none. Not part of the state. */
+  highlightConstellation(id: string | null): void { this.highlight.id = id; }
+
+  /**
+   * Where is a star or a constellation in a pane, as of the last frame? For an arrow at the edge of the picture when
+   * it is outside. Null while the data is loading, for an unknown target, and in views without a sky.
+   */
+  locate(target: SkyTarget, pane = this.store.get().activePane, marginPx?: number): TargetSpot | null {
+    const shown = this.shown[pane], direction = shown && this.directionOf(target, shown.ctx);
+    if (!direction) return null;
+    const { ctx, projection } = shown;
+    return {
+      ...locate(projection, direction, marginPx),
+      underGround: ctx.surface !== null && ctx.layers.ground && dot(direction, ctx.surface.up) < 0,
+    };
+  }
+
+  private directionOf(target: SkyTarget, ctx: FrameContext): Vec3 | null {
+    if (!this.catalog) return null;
+    if ('star' in target) {
+      const index = starIndexByHip(this.catalog, target.star);
+      return index < 0 ? null : starDirectionIn(ctx, this.catalog, index);
+    }
+    const stage = stageOf(ctx);
+    if (stage) {
+      const point = constellationPoint(this.constellations, this.catalog, target.constellation, stage);
+      return point && directionTo(stage, point);
+    }
+    return ctx.pane.view.kind === 'galaxy' ? null : this.constellations.find((c) => c.id === target.constellation)?.center ?? null;
+  }
+
   /* ------------------------------------------------------------------- flights */
 
   /**
@@ -218,12 +291,23 @@ export class View3D {
     this.store.setView(to, pane);
     if (!before || !from || opts.ms === 0) return Promise.resolve();
 
+    if (to.kind === 'stars' && !reducedMotion()) return this.flyToStars(pane, before.view, to, opts.ms);
     const target = cameraPose(to, timeMs);
-    const fadeOnly = reducedMotion() || view.kind === 'galaxy' !== (before.view.kind === 'galaxy');
+    const fadeOnly = reducedMotion() || (family(view) !== family(before.view) && (isBeyondSolarSystem(view) || isBeyondSolarSystem(before.view)));
     const durationMs = fadeOnly ? 0 : opts.ms ?? flightDuration(from.fromPose(timeMs), from.fromFocus, target, focusOf(to, timeMs), timeMs);
     if (fadeOnly) this.startFade(pane, this.shown[pane].projection.rect, before.view, from.fromPose(timeMs), timeMs, performance.now());
     return new Promise((finish) => {
       this.flights.set(pane, { ...from, to, startMs: performance.now(), durationMs, fadeOnly, finish });
+    });
+  }
+
+  /** From another view of the stars the camera moves; from anywhere else the scene dissolves while it glides outwards. */
+  private flyToStars(pane: number, before: Viewpoint, to: StarsView, ms = STARS_MS): Promise<void> {
+    const from: StarsView = before.kind === 'stars' ? before : { ...to, distanceLy: to.distanceLy * ARRIVAL_FROM };
+    return new Promise((finish) => {
+      this.flights.set(pane, {
+        from, fromPose: (t) => cameraPose(from, t), fromFocus: 'earth', to, startMs: performance.now(), durationMs: ms, fadeOnly: false, finish,
+      });
     });
   }
 
@@ -248,6 +332,7 @@ export class View3D {
 
     const e = smootherstep(clamp((now - flight.startMs) / flight.durationMs, 0, 1));
     if (e >= 1) return { view, pose: target };
+    if (flight.from?.kind === 'stars' && view.kind === 'stars') return blendStars(flight.from, view, e, timeMs);
     const blended = flight.from && blendViews(flight.from, view, e, timeMs);
     if (blended) return { view: blended, pose: cameraPose(blended, timeMs) };
     const pose = flightPose(flight.fromPose(timeMs), flight.fromFocus, target, focusOf(view, timeMs), Math.max(e, 1e-6), timeMs);
@@ -274,7 +359,7 @@ export class View3D {
     if (flight.fadeOnly) return;
     const { pose } = shown, { to } = flight;
     if (shown.view.kind === to.kind && to.kind !== 'free') { this.store.setView(shown.view, index); return; }
-    if (to.kind === 'galaxy') return;
+    if (to.kind === 'galaxy' || to.kind === 'stars') return;
     if (to.kind === 'free') {
       this.store.setView({ kind: 'free', positionKm: pose.positionKm, orientation: pose.orientation, fovDeg: pose.fovDeg }, index);
       return;
@@ -332,22 +417,38 @@ export class View3D {
         if (flight) flight.to = view;
         this.store.setView(view, i);
       },
-      bodyAt: (i, x, y) => this.bodyAt(i, x, y),
-      select: (body) => { this.store.set({ selected: body }); },
-      visit: (body, pane) => { this.store.set({ selected: body }); void this.flyTo(portraitOf(body), { pane }); },
+      pickAt: (i, x, y, hovering) => this.pickAt(i, x, y, hovering),
+      select: (pick) => {
+        this.store.set('body' in pick ? { selected: pick.body, selectedStar: null } : { selected: null, selectedStar: pick.star });
+      },
+      visit: (body, pane) => { this.store.set({ selected: body, selectedStar: null }); void this.flyTo(portraitOf(body), { pane }); },
     };
   }
 
-  /** Body or body label under a point. */
-  private bodyAt(pane: number, x: number, y: number): BodyId | null {
+  /** Body, star, or the name of one under a point. */
+  private pickAt(pane: number, x: number, y: number, hovering: boolean): Picked | null {
     const shown = this.shown[pane];
     if (!shown || shown.view.kind === 'galaxy') return null;
+    const { ctx, projection } = shown;
     const label = this.overlay.placed.find((l) =>
       l.pane === pane && x >= l.x - 4 && x <= l.x + l.width + 4 && y >= l.y - 4 && y <= l.y + l.height + 4);
     const named = label && Object.values(BODIES).find((b) => b.name === label.text);
-    if (named) return named.id;
+    if (named) return { body: named.id };
+    if (label?.star) return { star: label.star };
 
-    return bodyUnder(shown.ctx, x, y, (body) => project(shown.projection, body.direction));
+    const body = stageOf(ctx) ? this.symbolicEarthAt(shown, x, y) : bodyUnder(ctx, x, y, (b) => project(projection, b.direction));
+    if (body) return { body };
+    if (!this.catalog) return null;
+    const star = starUnder(
+      ctx, this.catalog, x, y, hovering ? STAR_HOVER_PX : STAR_REACH_PX, (direction) => project(projection, direction),
+      hovering ? STAR_HOVER_MAG : undefined,
+    );
+    return star < 0 ? null : { star: this.catalog.hip[star] };
+  }
+
+  private symbolicEarthAt({ ctx, projection }: Shown, x: number, y: number): BodyId | null {
+    const stage = stageOf(ctx), at = stage && project(projection, directionTo(stage, [0, 0, 0]));
+    return at && Math.hypot(at[0] - x, at[1] - y) < stage.globe / stage.perPx ? 'earth' : null;
   }
 
   /* ----------------------------------------------------------------- lifecycle */
@@ -388,6 +489,10 @@ export class View3D {
     this.overlay.canvas.remove();
   }
 }
+
+/** Says what is missing in words that make sense on screen. */
+const needed = <T>(message: string, loading: Promise<T>): Promise<T> =>
+  loading.catch((cause: unknown) => { throw new Error(message, { cause }); });
 
 /**
  * A viewpoint's field of view is vertical. In tall panes (phones, columns) that would crop a globe or

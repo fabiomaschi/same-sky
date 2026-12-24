@@ -12,7 +12,8 @@ export function drag(view: Viewpoint, dxPx: number, dyPx: number, degPerPx: numb
       const altitude = view.distanceKm / BODIES[view.target].radiusKm - 1;
       return turn(view, dxPx, dyPx, Math.min(0.35, degPerPx * clamp(altitude, 0.01, 8)));
     }
-    case 'galaxy': return turn(view, dxPx, dyPx, 0.3);
+    case 'galaxy':
+    case 'stars': return turn(view, dxPx, dyPx, 0.3);
     case 'surface': {
       const look = lookAngles(view, timeMs);
       const stretch = 1 / Math.max(0.15, Math.cos(look.lookAltDeg * DEG));
@@ -42,6 +43,7 @@ export function zoom(view: Exclude<Viewpoint, FreeView>, factor: number): Viewpo
     case 'orbit': return zoomOrbit(view, factor);
     case 'surface': return { ...view, fovDeg: clamp(view.fovDeg * factor, ...LIMITS.surfaceFovDeg) };
     case 'galaxy': return { ...view, distanceLy: clamp(view.distanceLy * factor, ...LIMITS.galaxyLy) };
+    case 'stars': return { ...view, distanceLy: clamp(view.distanceLy * factor, ...LIMITS.starsLy) };
   }
 }
 

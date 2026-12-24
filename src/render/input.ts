@@ -4,6 +4,9 @@ import { clamp } from './camera';
 import { Momentum } from './momentum';
 import { drag, glide, zoom } from './navigate';
 
+/** A star is known by its Hipparcos number. */
+export type Picked = { body: BodyId } | { star: number };
+
 /** What the input needs from the engine. Coordinates are CSS pixels relative to the host. */
 export interface InputHost {
   paneAt(x: number, y: number): number;
@@ -15,8 +18,9 @@ export interface InputHost {
   /** The user takes over the camera: stop any flight. */
   grab(pane: number): void;
   apply(pane: number, view: Viewpoint): void;
-  bodyAt(pane: number, x: number, y: number): BodyId | null;
-  select(body: BodyId): void;
+  /** Bodies win over stars. A hovering pointer is judged more strictly than a click or a tap. */
+  pickAt(pane: number, x: number, y: number, hovering: boolean): Picked | null;
+  select(pick: Picked): void;
   visit(body: BodyId, pane: number): void;
 }
 
@@ -153,14 +157,14 @@ export class PaneInput {
     if (!this.pointers.delete(e.pointerId) || this.pointers.size > 0) return;
     this.host.style.cursor = 'grab';
     if (this.travelled > CLICK_SLOP_PX) return;
-    const at = this.at(e), body = this.engine.bodyAt(this.pane, at.x, at.y);
+    const at = this.at(e), pick = this.engine.pickAt(this.pane, at.x, at.y, false);
     const { lastClick } = this;
     const isDouble = e.timeStamp - lastClick.timeMs < DOUBLE_CLICK_MS
       && Math.hypot(at.x - lastClick.x, at.y - lastClick.y) < 20;
     this.lastClick = { timeMs: isDouble ? -Infinity : e.timeStamp, ...at };
-    if (!body) return;
-    if (isDouble) this.engine.visit(body, this.pane);
-    else this.engine.select(body);
+    if (!pick) return;
+    if (isDouble && 'body' in pick) this.engine.visit(pick.body, this.pane);
+    else this.engine.select(pick);
   };
 
   private readonly onCancel = (e: PointerEvent): void => {
@@ -193,7 +197,7 @@ export class PaneInput {
 
   private showHover(at: Pointer): void {
     const pane = this.engine.paneAt(at.x, at.y);
-    this.host.style.cursor = pane >= 0 && this.engine.bodyAt(pane, at.x, at.y) ? 'pointer' : 'grab';
+    this.host.style.cursor = pane >= 0 && this.engine.pickAt(pane, at.x, at.y, true) ? 'pointer' : 'grab';
   }
 }
 

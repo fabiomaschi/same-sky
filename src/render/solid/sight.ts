@@ -1,6 +1,6 @@
 /** What can the user actually see, and therefore read the name of or click on? */
-import { dot } from '../../core/vec';
-import { BODY_IDS, type BodyId } from '../../core/types';
+import { dot, normalize, sub } from '../../core/vec';
+import { BODY_IDS, type BodyId, type Vec3 } from '../../core/types';
 import type { FrameContext } from '../layer';
 import { bodiesInView, isBehindAnother, type BodyInView } from './in-view';
 import { planetVisibility } from './planet-light';
@@ -27,4 +27,10 @@ export function bodyUnder(
     if ((!best || body.distanceKm < best.distanceKm) && isInSight(body, all, ctx)) best = body;
   }
   return best?.id ?? null;
+}
+
+/** Does the unit ball around the origin come between a point and the eye? */
+export function isBehindGlobe(point: Vec3, eye: Vec3): boolean {
+  const ray = normalize(sub(eye, point)), along = -dot(point, ray);
+  return along > 0 && dot(point, point) - along * along < 1;
 }

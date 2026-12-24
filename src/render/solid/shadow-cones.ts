@@ -3,8 +3,10 @@ import { AdditiveBlending, Color, DoubleSide, Group, Mesh, PlaneGeometry, Shader
 import { BODIES, bodyPosition } from '../../astro';
 import { add, cross, length, normalize, scale, sub } from '../../core/vec';
 import { apparentSunPosition } from '../apparent';
+import { isBeyondSolarSystem } from '../camera';
 import type { FrameContext, Label, SceneLayer } from '../layer';
 import { RENDER_ORDER } from '../order';
+import { S } from '../strings';
 import { FRAGMENT_HEAD, VERTEX_HEAD } from './glsl';
 import { bodiesInView, pixelsPerRadian } from './in-view';
 import {
@@ -76,7 +78,7 @@ export class ShadowConesLayer implements SceneLayer {
     return this.shadows.flatMap(({ caster }) => {
       const shadow = shadowOf(caster, ctx);
       const place = shadow.visibility('umbra') > 0.5 ? shadowLabelPlace(shadow, ctx) : null;
-      return place ? [{ text: `Shadow of the ${BODIES[caster].name}`, color: '#ffe3d6', priority: 70, sizePx: 12, ...place }] : [];
+      return place ? [{ text: S.shadowOf[caster], color: '#ffe3d6', priority: 70, sizePx: 12, ...place }] : [];
     });
   }
 
@@ -91,7 +93,7 @@ export class ShadowConesLayer implements SceneLayer {
 }
 
 const isShown = (ctx: FrameContext): boolean =>
-  ctx.layers.shadowCones && !ctx.surface && ctx.pane.view.kind !== 'galaxy';
+  ctx.layers.shadowCones && !ctx.surface && !isBeyondSolarSystem(ctx.pane.view);
 
 function shadowOf(caster: Caster, ctx: FrameContext): Shadow {
   const all = bodiesInView(ctx), receiver = all[caster === 'earth' ? 'moon' : 'earth'];

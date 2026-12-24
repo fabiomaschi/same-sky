@@ -3,6 +3,7 @@ import { Group } from 'three';
 import { BODIES, bodyPosition, orbitPath } from '../../astro';
 import { add, sub } from '../../core/vec';
 import { BODY_IDS, type BodyId, type Vec3 } from '../../core/types';
+import { isBeyondSolarSystem } from '../camera';
 import type { FrameContext, SceneLayer } from '../layer';
 import { bodiesInView } from './in-view';
 import { smoothstep } from './smoothstep';
@@ -33,7 +34,7 @@ export class OrbitsLayer implements SceneLayer {
   }
 
   update(ctx: FrameContext): void {
-    this.object.visible = ctx.layers.orbits && !ctx.surface && ctx.pane.view.kind !== 'galaxy';
+    this.object.visible = ctx.layers.orbits && !ctx.surface && !isBeyondSolarSystem(ctx.pane.view);
     if (!this.object.visible) return;
     const all = bodiesInView(ctx);
     // Among a planet and its moons the paths of all other planets would only be stray lines in the sky.

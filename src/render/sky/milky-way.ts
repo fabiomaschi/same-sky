@@ -9,24 +9,34 @@ import { HORIZON_FADE, NOISE, SKY_PROJECTION } from './glsl';
 import { setAxes } from './lines';
 import { disposeAll, ORDER, place, skyMaterial } from './material';
 
-export const loadMilkyWayTexture = async (): Promise<Texture> => {
-  const texture = await new TextureLoader().loadAsync(TEXTURES.milkyWay);
-  texture.anisotropy = 4;
-  return texture;
-};
+let milkyWay: Promise<Texture> | undefined;
+/** Loaded once and shared by all layers that show it. */
+export const loadMilkyWayTexture = (): Promise<Texture> => milkyWay ??=
+  new TextureLoader().loadAsync(TEXTURES.milkyWay).then((texture) => {
+    texture.anisotropy = 4;
+    return texture;
+  }).catch((error: unknown) => {
+    milkyWay = undefined; // let the next call try again
+    throw error;
+  });
+
+/**
+ * Turns a THREE.SphereGeometry so that the panorama fits the sky. The sphere shows the middle of the picture at +X
+ * and its left half towards +Z. The panorama has right ascension 0 in the middle, increasing to the left as we see
+ * it from inside.
+ */
+export const milkyWayAxes = (m: Matrix3): Matrix3 =>
+  setAxes(m, raDecToWorld(0, 0), raDecToWorld(0, 90), raDecToWorld(90, 0));
 
 /** Panorama of the whole sky, on a sphere around the camera. */
 export class MilkyWayLayer implements SceneLayer {
   readonly object: Mesh<SphereGeometry, ShaderMaterial>;
 
   constructor(texture: Texture) {
-    // The sphere shows the middle of the picture at +X and its left half towards +Z. The panorama has
-    // right ascension 0 in the middle, increasing to the left as we see it from inside.
-    const axes = setAxes(new Matrix3(), raDecToWorld(0, 0), raDecToWorld(0, 90), raDecToWorld(90, 0));
     const material = skyMaterial({
       blend: 'add',
       uniforms: {
-        uTexture: { value: texture }, uAxes: { value: axes }, uBrightness: { value: 1 },
+        uTexture: { value: texture }, uAxes: { value: milkyWayAxes(new Matrix3()) }, uBrightness: { value: 1 },
         uUp: { value: new Vector3() }, uBelowHorizon: { value: 1 }, uAir: { value: 0 },
       },
       vertexShader: /* glsl */ `

@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { BODIES } from '../../astro';
 import { BODY_IDS, type BodyId } from '../../core/types';
+import { isBeyondSolarSystem } from '../camera';
 import type { FrameContext, SceneLayer } from '../layer';
 import { RENDER_ORDER } from '../order';
 import { FRAGMENT_HEAD, VERTEX_HEAD, VERTEX_PROJECT } from './glsl';
@@ -64,7 +65,7 @@ export class DotsLayer implements SceneLayer {
   }
 
   update(ctx: FrameContext): void {
-    this.object.visible = ctx.pane.view.kind !== 'galaxy';
+    this.object.visible = !isBeyondSolarSystem(ctx.pane.view);
     if (!this.object.visible) return;
     const all = bodiesInView(ctx);
     DOTTED.forEach((id, i) => {

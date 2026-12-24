@@ -7,7 +7,7 @@ import { BODIES, bodyOrientation, bodyPosition, directionToAzAlt, surfaceFrame, 
 import {
   add, cross, DEG, dot, latLonToBody, length, LY_KM, multiply, normalize, quatFromAxes, rotate, scale, sub,
 } from '../core/vec';
-import type { BodyId, OrbitView, Quat, SurfaceView, Vec3, Viewpoint } from '../core/types';
+import type { BodyId, OrbitView, Quat, StarsView, SurfaceView, Vec3, Viewpoint } from '../core/types';
 import { GALACTIC_CENTRE_KM, GALAXY_ORIENTATION } from './galaxy-frame';
 
 export interface Pose {
@@ -84,6 +84,28 @@ export function lookAngles(view: SurfaceView, timeMs: number): LookAngles {
   return { lookAzDeg: azDeg, lookAltDeg: altDeg };
 }
 
+/* ----------------------------------------------------- the stars from outside */
+
+/** Views from so far away that the Sun and its planets are a single point. */
+export const isBeyondSolarSystem = (view: Viewpoint): boolean => view.kind === 'galaxy' || view.kind === 'stars';
+
+/** Reference frame of a stars view, as a rotation into the world frame. */
+export function starsFrame(view: Pick<StarsView, 'frame' | 'latDeg' | 'lonDeg'>, timeMs: number): Quat {
+  if (view.frame === 'horizon') {
+    const { north, up, east } = surfaceFrame('earth', view.latDeg, view.lonDeg, timeMs);
+    return quatFromAxes(north, up, east);
+  }
+  // Towards the vernal equinox, where the plane of the equator and the plane of the Earth's orbit cross.
+  const pole = rotate(bodyOrientation('earth', timeMs), [0, 1, 0]), equinox = normalize(cross(pole, ECLIPTIC_NORTH));
+  return quatFromAxes(equinox, pole, cross(equinox, pole));
+}
+
+/** A camera at `distanceLy` that looks at the Earth. */
+export const aroundEarth = (orientation: Quat, distanceLy: number, fovDeg: number, timeMs: number): Pose => ({
+  positionKm: add(bodyPosition('earth', timeMs), scale(rotate(orientation, [0, 0, 1]), distanceLy * LY_KM)),
+  orientation, fovDeg, surface: null,
+});
+
 /* ---------------------------------------------------------------- everything */
 
 export function cameraPose(view: Viewpoint, timeMs: number): Pose {
@@ -118,6 +140,10 @@ export function cameraPose(view: Viewpoint, timeMs: number): Pose {
         surface: null,
       };
     }
+    case 'stars': {
+      const orientation = multiply(starsFrame(view, timeMs), circlingOrientation(view.azimuthDeg, view.elevationDeg));
+      return aroundEarth(orientation, view.distanceLy, view.fovDeg, timeMs);
+    }
   }
 }
 
@@ -129,6 +155,7 @@ export const LIMITS = {
   orbitMinAltitude: 0.04,
   orbitMaxKm: 3e10,
   galaxyLy: [1_000, 600_000],
+  starsLy: [1, 200_000],
 } as const;
 
 /** Exponential zoom of the height above the ground, so that the last kilometres are as smooth as the first million. */

@@ -26,10 +26,11 @@ export interface SkyDisc { direction: Vec3; angularRadius: number }
 export const isHidden = (direction: Vec3, discs: readonly SkyDisc[]): boolean =>
   discs.some((d) => dot(d.direction, direction) > Math.cos(d.angularRadius));
 
-export interface PlacedLabel { text: string; pane: number; x: number; y: number; width: number; height: number }
+export interface PlacedLabel { text: string; star?: number; pane: number; x: number; y: number; width: number; height: number }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const DEFAULT_SIZE = 12;
+export const RING_PX = 11;
 /** Labels that are already shown win ties, which stops flicker while things move. */
 const LOYALTY = 1;
 
@@ -79,6 +80,29 @@ export class LabelOverlay {
     g.stroke();
   }
 
+  /** A ring around the selected star, with four small ticks so that it reads as a pointer, not as a planet. */
+  drawRing(direction: Vec3, projection: Projection, covered: readonly PaneRect[]): void {
+    const { g } = this, { rect } = projection, at = project(projection, direction);
+    if (!at || !contains(rect, at) || covered.some((c) => contains(c, at))) return;
+    g.save();
+    g.beginPath();
+    g.rect(rect.x, rect.y, rect.width, rect.height);
+    g.clip();
+    g.translate(...at);
+    g.beginPath();
+    g.arc(0, 0, RING_PX, 0, 2 * Math.PI);
+    for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      g.moveTo(x * RING_PX, y * RING_PX);
+      g.lineTo(x * (RING_PX + 5), y * (RING_PX + 5));
+    }
+    for (const [color, width] of [['rgba(4, 6, 12, 0.7)', 4], ['#7ff0d0', 1.8]] as const) {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.stroke();
+    }
+    g.restore();
+  }
+
   /** `covered`: panes lying on top of this one. */
   drawLabels(pane: number, labels: Label[], projection: Projection, covered: readonly PaneRect[]): void {
     const { g } = this, { rect } = projection;
@@ -107,7 +131,7 @@ export class LabelOverlay {
       // Whatever still sticks out, like a centred label in a narrow column, slides back in.
       x = Math.max(rect.x + 4, Math.min(x, rect.x + rect.width - width - 4));
       const y = at[1] + dy;
-      const box: PlacedLabel = { text: l.text, pane, x, y: y - height / 2, width, height };
+      const box: PlacedLabel = { text: l.text, star: l.star, pane, x, y: y - height / 2, width, height };
       if (boxes.some((b) => overlaps(b, box, 3)) || covered.some((c) => overlaps(c, box, 2))) continue;
       boxes.push(box);
       this.nextShown.add(key(l));
@@ -132,6 +156,9 @@ export class LabelOverlay {
     return width;
   }
 }
+
+const contains = (r: PaneRect, [x, y]: readonly [number, number]): boolean =>
+  x >= r.x && y >= r.y && x <= r.x + r.width && y <= r.y + r.height;
 
 const overlaps = (a: PaneRect, b: PaneRect, margin: number): boolean =>
   a.x < b.x + b.width + margin && b.x < a.x + a.width + margin

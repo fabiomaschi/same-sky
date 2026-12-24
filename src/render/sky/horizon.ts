@@ -2,6 +2,7 @@ import { Group } from 'three';
 import { DEG, add, dot, scale } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
 import type { FrameContext, Label, SceneLayer } from '../layer';
+import { S } from '../strings';
 import { parallel } from './celestial-grid';
 import { skyConditions } from './conditions';
 import { cameraDirection } from './labels';
@@ -12,7 +13,7 @@ import { disposeAll, ORDER } from './material';
 const at = (azDeg: number, altDeg: number): Vec3 => [
   Math.cos(altDeg * DEG) * Math.cos(azDeg * DEG), Math.sin(altDeg * DEG), Math.cos(altDeg * DEG) * Math.sin(azDeg * DEG),
 ];
-const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((text, i) => ({ text, azDeg: i * 45 }));
+const COMPASS = S.compass.map((text, i) => ({ text, azDeg: i * 45 }));
 
 const RINGS = [
   parallel(30), parallel(60),
@@ -52,7 +53,7 @@ export class HorizonLayer implements SceneLayer {
       color: text.length === 1 ? '#ffe9a8' : '#cfc6a0', sizePx: text.length === 1 ? 17 : 12,
       offset: [0, 14], align: 'center',
     }));
-    labels.push({ text: 'Zenith', direction: surface.up, color: '#b9cdbf', priority: 60, sizePx: 11 });
+    labels.push({ text: S.zenith, direction: surface.up, color: '#b9cdbf', priority: 60, sizePx: 11 });
     // Altitudes are written where the ring crosses the direction we look in.
     const azDeg = Math.atan2(dot(forward, surface.east), dot(forward, surface.north)) / DEG;
     for (const alt of [30, 60]) {

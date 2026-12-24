@@ -8,6 +8,9 @@ export const RENDER_ORDER = {
   milkyWay: -100,
   stars: -90,
   skyLines: -80,
+  /** Stars view: the horizon plane and the ball, then lines and stars, which only add light. */
+  starStage: -60,
+  starCloud: -50,
   orbits: -20,
   bodies: 0,
   /** Light in the eye of the beholder: over other bodies, but cut off by whatever covers the Sun. */

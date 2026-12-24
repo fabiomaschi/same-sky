@@ -1,20 +1,22 @@
 /** Rotation axis, equator, tropics and polar circles on the globe. */
 import { Group } from 'three';
 import { bodyOrientation, FLATTENING } from '../../astro';
-import { add, conjugate, DEG, dot, latLonToBody, normalize, rotate, scale, sub } from '../../core/vec';
+import { add, conjugate, DEG, latLonToBody, normalize, rotate, scale } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
 import type { FrameContext, Label, SceneLayer } from '../layer';
+import { S } from '../strings';
 import { bodiesInView } from './in-view';
+import { isBehindGlobe } from './sight';
 import { SpaceLine } from './space-line';
 
 /** Tilt of the axis: the Sun can stand overhead up to this latitude. */
 const TILT = 23.44;
 const CIRCLES = [
-  { name: 'Equator', latDeg: 0, color: '#ffd166', widthPx: 1.8 },
-  { name: 'Tropic of Cancer', latDeg: TILT, color: '#f4a261', widthPx: 1.2 },
-  { name: 'Tropic of Capricorn', latDeg: -TILT, color: '#f4a261', widthPx: 1.2 },
-  { name: 'Arctic Circle', latDeg: 90 - TILT, color: '#9bd5ff', widthPx: 1.2 },
-  { name: 'Antarctic Circle', latDeg: TILT - 90, color: '#9bd5ff', widthPx: 1.2 },
+  { name: S.equator, latDeg: 0, color: '#ffd166', widthPx: 1.8 },
+  { name: S.tropicOfCancer, latDeg: TILT, color: '#f4a261', widthPx: 1.2 },
+  { name: S.tropicOfCapricorn, latDeg: -TILT, color: '#f4a261', widthPx: 1.2 },
+  { name: S.arcticCircle, latDeg: 90 - TILT, color: '#9bd5ff', widthPx: 1.2 },
+  { name: S.antarcticCircle, latDeg: TILT - 90, color: '#9bd5ff', widthPx: 1.2 },
 ] as const;
 const AXIS_COLOR = '#ffffff';
 /** Half length of the axis and height of the circles, in radii. */
@@ -60,22 +62,16 @@ export class EarthAxisLayer implements SceneLayer {
     const labels: Label[] = [];
     for (const { name, latDeg, color } of CIRCLES) {
       const point = scale(latLonToBody(latDeg, eyeLon - 38), LIFT);
-      if (!isHiddenByGlobe(point, eye)) labels.push({ text: name, direction: at(point), color, priority: 80, sizePx: 11, offset: [4, -9] });
+      if (!isBehindGlobe(point, eye)) labels.push({ text: name, direction: at(point), color, priority: 80, sizePx: 11, offset: [4, -9] });
     }
-    for (const [name, y] of [['North Pole', 1], ['South Pole', -1]] as const) {
+    for (const [name, y] of [[S.northPole, 1], [S.southPole, -1]] as const) {
       const tip: Vec3 = [0, y * AXIS_REACH, 0];
-      if (!isHiddenByGlobe(tip, eye)) labels.push({ text: name, direction: at(tip), color: AXIS_COLOR, priority: 82, sizePx: 11 });
+      if (!isBehindGlobe(tip, eye)) labels.push({ text: name, direction: at(tip), color: AXIS_COLOR, priority: 82, sizePx: 11 });
     }
     return labels;
   }
 
   dispose(): void { for (const line of this.lines) line.dispose(); }
-}
-
-/** Does the unit ball come between a point and the eye? */
-function isHiddenByGlobe(point: Vec3, eye: Vec3): boolean {
-  const ray = normalize(sub(eye, point)), along = -dot(point, ray);
-  return along > 0 && dot(point, point) - along * along < 1;
 }
 
 const isShown = (ctx: FrameContext): boolean => ctx.layers.earthAxis && bodiesInView(ctx).earth.drawn && !ctx.surface;

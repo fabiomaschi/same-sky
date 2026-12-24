@@ -4,6 +4,7 @@ import { DEG, dot, length, scale, sub } from '../../core/vec';
 import { BODY_IDS, type BodyId, type Vec3 } from '../../core/types';
 import { apparentSunPosition } from '../apparent';
 import type { SkyDisc } from '../labels';
+import { isBeyondSolarSystem } from '../camera';
 import type { FrameContext } from '../layer';
 import { drawnScale } from './scale';
 
@@ -49,7 +50,7 @@ function bodyInView(id: BodyId, ctx: FrameContext): BodyInView {
   const drawnRadiusKm = radiusKm * factor;
   return {
     id,
-    drawn: ctx.pane.view.kind !== 'galaxy' && ctx.surface?.body !== id,
+    drawn: !isBeyondSolarSystem(ctx.pane.view) && ctx.surface?.body !== id,
     offsetKm,
     direction: scale(offsetKm, 1 / distanceKm),
     distanceKm,

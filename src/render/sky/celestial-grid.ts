@@ -2,6 +2,7 @@ import { Group } from 'three';
 import { DEG, cross, dot, normalize } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
 import type { FrameContext, Label, SceneLayer } from '../layer';
+import { S } from '../strings';
 import { nearestOnCircle, skyConditions } from './conditions';
 import { cameraDirection, isAboveGround } from './labels';
 import { setAxes, SkyLines } from './lines';
@@ -75,15 +76,15 @@ export class CelestialGridLayer implements SceneLayer {
       }
     };
     if (ctx.layers.equatorialGrid) {
-      add('North celestial pole', sky.pole, '#8fdcf7');
-      add('South celestial pole', [-sky.pole[0], -sky.pole[1], -sky.pole[2]], '#8fdcf7');
+      add(S.northCelestialPole, sky.pole, '#8fdcf7');
+      add(S.southCelestialPole, [-sky.pole[0], -sky.pole[1], -sky.pole[2]], '#8fdcf7');
       // Written where the line passes closest to the middle of the picture, so it is always in view.
-      add('Celestial equator', nearestOnCircle(sky.pole, forward), '#8fdcf7', [10, -10]);
+      add(S.celestialEquator, nearestOnCircle(sky.pole, forward), '#8fdcf7', [10, -10]);
     }
     if (ctx.layers.ecliptic) {
       const right = normalize(cross(forward, sky.up));
       const aside: Vec3 = [forward[0] + 0.3 * right[0], forward[1] + 0.3 * right[1], forward[2] + 0.3 * right[2]];
-      add('Ecliptic (path of the Sun)', nearestOnCircle(ECLIPTIC_NORTH, aside), '#f6d27c', [10, 24]);
+      add(S.ecliptic, nearestOnCircle(ECLIPTIC_NORTH, aside), '#f6d27c', [10, 24]);
     }
     return labels;
   }

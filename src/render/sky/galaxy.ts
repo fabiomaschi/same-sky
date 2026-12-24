@@ -6,6 +6,9 @@ import { DEG, LY_KM, add, dot, length, normalize, rotate, scale, sub } from '../
 import type { Vec3 } from '../../core/types';
 import { GALACTIC_CENTRE_KM, GALAXY_ORIENTATION } from '../galaxy-frame';
 import type { FrameContext, Label, SceneLayer } from '../layer';
+import { STAR_SIDE } from '../stars-view/halves';
+import { setStageUniforms, stageOf, stageUniforms } from '../stars-view/stage';
+import { S } from '../strings';
 import { ARMS, armPoint, buildGalaxy, ORION_SPUR, SUN_RADIUS, type Particles } from './galaxy-model';
 import { cameraDirection } from './labels';
 import { setAxes, SkyLines } from './lines';
@@ -14,9 +17,10 @@ import { skyConditions } from './conditions';
 
 const KLY_KM = 1000 * LY_KM;
 const toWorld = (v: Vec3): Vec3 => rotate(GALAXY_ORIENTATION, v);
-const MODEL_NOTE = 'Artist-style model, not a photo: nobody has seen our galaxy from outside';
 const SUN: Vec3 = [SUN_RADIUS, 0, 0];
 const RING_POINTS = 33;
+/** Clouds are drawn a little smaller than they are: their outer edge costs a lot of pixels and gives no light. */
+const SPRITE = 'const float SPRITE = 0.72;';
 
 /** The Milky Way from outside, with a "you are here". Built when first needed: most visits never do. */
 export class GalaxyLayer implements SceneLayer {
@@ -28,7 +32,9 @@ export class GalaxyLayer implements SceneLayer {
   constructor() { this.object.add(this.marker.mesh); }
 
   update(ctx: FrameContext): void {
-    this.object.visible = ctx.pane.view.kind === 'galaxy';
+    const stage = stageOf(ctx);
+    const opacity = ctx.pane.view.kind === 'galaxy' ? 1 : stage?.galaxy ?? 0;
+    this.object.visible = opacity > 0.01;
     if (!this.object.visible) return;
     if (!this.cloud) {
       this.cloud = place(new Points(particleGeometry(buildGalaxy()), particleMaterial(this.axes)), ORDER.milkyWay);
@@ -45,9 +51,13 @@ export class GalaxyLayer implements SceneLayer {
     // Seen from the side, the same light comes from a much smaller patch of the picture.
     const height = Math.abs(dot(normalize(offset), toWorld([0, 1, 0])));
     u.uGlow.value = 0.3 + 0.7 * Math.min(1, 1.8 * height);
+    u.uOpacity.value = opacity;
+    // In the stars view the horizon divides the galaxy too.
+    u.uTinted.value = stage ? 1 : 0;
+    if (stage) setStageUniforms(u, stage);
 
     this.marker.setLines([ring(fromCamera(ctx, SUN), ctx)]);
-    this.marker.update(ctx, skyConditions(ctx), 0.95);
+    this.marker.update(ctx, skyConditions(ctx), 0.95 * opacity);
   }
 
   labels(ctx: FrameContext): Label[] {
@@ -55,13 +65,18 @@ export class GalaxyLayer implements SceneLayer {
     const forward = cameraDirection(ctx);
     const label = (text: string, at: Vec3, color: string, priority: number, sizePx: number, place: Pick<Label, 'offset' | 'align'>): Label =>
       ({ text, direction: normalize(fromCamera(ctx, at)), color, priority, sizePx, ...place });
+    const stage = stageOf(ctx);
+    if (stage && stage.galaxy < 0.5) return [];
     const labels: Label[] = [
-      label('You are here (the Sun)', SUN, '#ffe08a', 100, 14, { offset: [14, 0] }),
-      label('Sagittarius A* (central black hole)', [0, 0, 0], '#ffd9b0', 90, 12, { offset: [10, 0] }),
-      ...ARMS.map((a) => label(a.name, armPoint(a, a.labelAngle), '#b9ccf5', 70, 12, { align: 'center' })),
-      label(ORION_SPUR.name, armPoint(ORION_SPUR, ORION_SPUR.labelAngle), '#cfdcff', 60, 11, { align: 'center' }),
+      label(stage ? S.youAreHere : S.youAreHereSun, SUN, '#ffe08a', 100, 14, { offset: [14, 0] }),
+      label(S.galacticCentre, [0, 0, 0], '#ffd9b0', 90, 12, { offset: [10, 0] }),
+      // The stars view has enough to say already.
+      ...(stage ? [label(S.visibleStarsBubble, SUN, '#d9d2bd', 98, 11, { offset: [14, 21] })] : [
+        ...ARMS.map((a) => label(a.name, armPoint(a, a.labelAngle), '#b9ccf5', 70, 12, { align: 'center' })),
+        label(ORION_SPUR.name, armPoint(ORION_SPUR, ORION_SPUR.labelAngle), '#cfdcff', 60, 11, { align: 'center' }),
+      ]),
       {
-        text: MODEL_NOTE,
+        text: S.galaxyNote,
         direction: nearBottom(ctx), color: '#8e9bb8', priority: 120, sizePx: 11, align: 'center',
       },
     ];
@@ -109,13 +124,17 @@ function particleMaterial(axes: Matrix3): ShaderMaterial {
     uniforms: {
       uAxes: { value: axes }, uCentre: { value: new Vector3() }, uPixelRatio: { value: 1 },
       uPixelsPerUnit: { value: 1 }, uPointLight: { value: 1 }, uGlow: { value: 1 },
+      uOpacity: { value: 1 }, uTinted: { value: 0 }, ...stageUniforms(),
     },
     vertexShader: /* glsl */ `
+      ${SPRITE}
       attribute vec4 tint;
       attribute float size;
       uniform mat3 uAxes;
       uniform vec3 uCentre;
-      uniform float uPixelRatio, uPixelsPerUnit, uPointLight, uGlow;
+      uniform float uPixelRatio, uPixelsPerUnit, uPointLight, uGlow, uOpacity, uTinted;
+      const vec3 SUN = vec3(${SUN_RADIUS.toFixed(3)}, 0.0, 0.0);
+      ${STAR_SIDE}
       varying vec4 vTint;
       varying float vSoft;
       void main() {
@@ -128,18 +147,23 @@ function particleMaterial(axes: Matrix3): ShaderMaterial {
           float pixels = size * uPixelsPerUnit / max(-v.z, 0.01);
           // Flying through a cloud must not fill the screen with one huge sprite.
           vTint *= smoothstep(1400.0, 500.0, pixels);
-          gl_PointSize = min(pixels, 1400.0);
+          gl_PointSize = min(pixels, 1400.0) * SPRITE;
         } else {
           vTint.rgb *= uPointLight;
           gl_PointSize = 1.6 * uPixelRatio;
         }
+        vec4 side = starSide(normalize(uAxes * (position - SUN)));
+        float light = dot(vTint.rgb, vec3(0.35, 0.45, 0.2));
+        vTint.rgb = mix(vTint.rgb, mix(vTint.rgb, side.rgb * light * 1.5, 0.75) * side.w, uTinted);
+        vTint *= uOpacity;
       }`,
     fragmentShader: /* glsl */ `
+      ${SPRITE}
       varying vec4 vTint;
       varying float vSoft;
       void main() {
-        float d = length(gl_PointCoord - 0.5) * 2.0;
-        float shape = vSoft > 0.5 ? exp(-4.5 * d * d) * smoothstep(1.0, 0.6, d) : smoothstep(1.0, 0.2, d);
+        float d = length(gl_PointCoord - 0.5) * 2.0, cloud = d * SPRITE;
+        float shape = vSoft > 0.5 ? exp(-4.5 * cloud * cloud) * smoothstep(1.0, 0.6, d) : smoothstep(1.0, 0.2, d);
         gl_FragColor = vTint * shape;
       }`,
   });

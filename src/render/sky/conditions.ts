@@ -2,6 +2,7 @@ import { BODIES, bodyOrientation, bodyPosition } from '../../astro';
 import { DEG, dot, length, normalize, rotate, scale, sub } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
 import { apparentSunPosition, moonSunlight, sunCoveredBy } from '../apparent';
+import { isBeyondSolarSystem } from '../camera';
 import type { FrameContext } from '../layer';
 import { effectiveSunAltitude, nakedEyeLimit, telescopeGain } from './photometry';
 
@@ -42,7 +43,7 @@ function compute(ctx: FrameContext): SkyConditions {
   const sunDirection = normalize(sub(sunKm, cameraKm));
   const pole = rotate(bodyOrientation('earth', timeMs), [0, 1, 0]);
   const base: SkyConditions = {
-    visible: ctx.pane.view.kind !== 'galaxy',
+    visible: !isBeyondSolarSystem(ctx.pane.view),
     air: false,
     sunDirection,
     sunAltDeg: surface?.sunAltDeg ?? 90,

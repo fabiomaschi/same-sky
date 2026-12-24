@@ -13,7 +13,7 @@ import { colorTemperature, temperatureToRgb } from './photometry';
  * Always named while visible, however wide the view: Polaris marks the north celestial pole, and
  * Acrux, the foot of the Southern Cross, shows the way to the southern one.
  */
-const LANDMARKS: ReadonlySet<string> = new Set(['Polaris', 'Acrux']);
+const LANDMARKS: ReadonlySet<number> = new Set([11767, 60718]); // Hipparcos numbers
 /** Above constellation names, below planets and compass points. */
 const LANDMARK_PRIORITY = 60;
 
@@ -35,7 +35,7 @@ export function starColors(catalog: StarCatalog): Float32Array {
  */
 export class StarLayer implements SceneLayer {
   readonly object: Points<BufferGeometry, ShaderMaterial>;
-  private names: { text: string; direction: Vec3; magnitude: number }[];
+  private names: { text: string; hip: number; direction: Vec3; magnitude: number }[];
 
   constructor(catalog: StarCatalog) {
     const geometry = new BufferGeometry();
@@ -45,6 +45,7 @@ export class StarLayer implements SceneLayer {
     this.object = place(new Points(geometry, starMaterial()), ORDER.stars);
     this.names = catalog.names.map(({ index, name }) => ({
       text: name,
+      hip: catalog.hip[index],
       direction: [...catalog.directions.subarray(index * 3, index * 3 + 3)] as unknown as Vec3,
       magnitude: catalog.magnitudes[index],
     }));
@@ -70,14 +71,15 @@ export class StarLayer implements SceneLayer {
     const halfDiagonal = Math.atan(Math.tan((ctx.camera.fov / 2) * DEG) * Math.hypot(1, ctx.width / ctx.height));
     const minDot = Math.cos(halfDiagonal);
     return this.names
-      .filter((star) => star.magnitude <= (LANDMARKS.has(star.text) ? sky.limitingMagnitude : faintest) && dot(star.direction, forward) > minDot
+      .filter((star) => star.magnitude <= (LANDMARKS.has(star.hip) ? sky.limitingMagnitude : faintest) && dot(star.direction, forward) > minDot
         && isAboveGround(star.direction, ctx))
       .map((star) => ({
         text: star.text,
         direction: star.direction,
         color: '#aebbd6',
-        priority: LANDMARKS.has(star.text) ? LANDMARK_PRIORITY : 12 - star.magnitude,
+        priority: LANDMARKS.has(star.hip) ? LANDMARK_PRIORITY : 12 - star.magnitude,
         sizePx: 11,
+        star: star.hip,
       }));
   }
 

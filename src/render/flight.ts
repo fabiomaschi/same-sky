@@ -8,9 +8,11 @@
  * which matters when one end is a city and the other is Saturn.
  */
 import { BODIES, bodyPosition } from '../astro';
-import { add, angleBetweenDeg, conjugate, latLonToBody, length, multiply, scale, sub } from '../core/vec';
-import { BODY_IDS, type BodyId, type Quat, type Vec3, type Viewpoint } from '../core/types';
-import { circlingOrientation, clamp, lookAngles, orbitViewFrom, wrapDeg, type Pose } from './camera';
+import { add, angleBetweenDeg, conjugate, DEG, latLonToBody, length, multiply, rotate, scale, sub } from '../core/vec';
+import { BODY_IDS, type BodyId, type Quat, type StarsView, type Vec3, type Viewpoint } from '../core/types';
+import {
+  aroundEarth, cameraPose, circlingOrientation, clamp, lookAngles, orbitViewFrom, starsFrame, wrapDeg, type Pose,
+} from './camera';
 
 /** A moving starting point: evaluated at the current time, so that a running clock does not leave it behind. */
 export type PoseSource = (timeMs: number) => Pose;
@@ -34,6 +36,7 @@ export function dominantBody(positionKm: Vec3, timeMs: number): BodyId {
 export function focusOf(view: Viewpoint, timeMs: number): BodyId {
   if (view.kind === 'orbit') return view.target;
   if (view.kind === 'surface') return view.body;
+  if (view.kind === 'stars') return 'earth';
   if (view.kind === 'free') return dominantBody(view.positionKm, timeMs);
   return 'sun';
 }
@@ -163,4 +166,30 @@ export function blendViews(from: Viewpoint, to: Viewpoint, e: number, timeMs: nu
     };
   }
   return null;
+}
+
+/**
+ * Between two views of the stars. The horizon swings from one place to the other, and the camera stays
+ * turned to the Earth. The view is what to draw; the pose is where to draw it from, because between two
+ * frames of reference the camera also rolls.
+ */
+export function blendStars(from: StarsView, to: StarsView, e: number, timeMs: number): { view: StarsView; pose: Pose } {
+  const mix = (a: number, b: number): number => a + (b - a) * e;
+  const mixLog = (a: number, b: number): number => Math.exp(mix(Math.log(a), Math.log(b)));
+  const place = { latDeg: mix(from.latDeg, to.latDeg), lonDeg: wrapDeg(from.lonDeg + wrapDeg(to.lonDeg - from.lonDeg) * e) };
+  const view: StarsView = {
+    ...to, ...place, distanceLy: mixLog(from.distanceLy, to.distanceLy), fovDeg: mixLog(from.fovDeg, to.fovDeg),
+    azimuthDeg: from.azimuthDeg + wrapDeg(to.azimuthDeg - from.azimuthDeg) * e,
+    elevationDeg: mix(from.elevationDeg, to.elevationDeg),
+  };
+  if (from.frame === to.frame) return { view, pose: cameraPose(view, timeMs) };
+
+  const orientation = slerp(
+    cameraPose({ ...from, ...place }, timeMs).orientation, cameraPose({ ...to, ...place }, timeMs).orientation, e,
+  );
+  const back = rotate(conjugate(starsFrame(view, timeMs)), rotate(orientation, [0, 0, 1]));
+  return {
+    view: { ...view, azimuthDeg: Math.atan2(-back[2], back[0]) / DEG, elevationDeg: Math.asin(clamp(back[1], -1, 1)) / DEG },
+    pose: aroundEarth(orientation, view.distanceLy, view.fovDeg, timeMs),
+  };
 }

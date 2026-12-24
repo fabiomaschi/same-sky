@@ -1,5 +1,6 @@
 /** The sky: stars, Milky Way, grids, air and ground, and the galaxy from outside. */
-import { loadConstellations, loadStars } from '../../data';
+import type { Constellation, StarCatalog } from '../../data';
+import type { Highlight } from '../highlight';
 import type { SceneLayer } from '../layer';
 import { AtmosphereLayer } from './atmosphere';
 import { CelestialGridLayer } from './celestial-grid';
@@ -14,18 +15,14 @@ import { TrailLayer } from './trails';
 
 export { skyConditions, type SkyConditions } from './conditions';
 
-/** Says what is missing in words that make sense on screen. */
-const needed = <T>(what: string, loading: Promise<T>): Promise<T> =>
-  loading.catch((cause: unknown) => { throw new Error(`Could not load the ${what}.`, { cause }); });
-
-export function createSkyLayers(): SceneLayer[] {
-  const stars = needed('star catalogue', loadStars());
-  const constellations = needed('constellations', loadConstellations());
+export function createSkyLayers(
+  stars: Promise<StarCatalog>, constellations: Promise<Constellation[]>, highlight: Highlight,
+): SceneLayer[] {
   return [
     new LazyLayer(loadMilkyWayTexture().then((texture) => new MilkyWayLayer(texture)), 'optional'),
     new LazyLayer(stars.then((catalog) => new StarLayer(catalog))),
     new LazyLayer(stars.then((catalog) => new TrailLayer(catalog))),
-    new LazyLayer(constellations.then((all) => new ConstellationLayer(all))),
+    new LazyLayer(constellations.then((all) => new ConstellationLayer(all, highlight))),
     new CelestialGridLayer(), new AtmosphereLayer(), new HorizonLayer(), new GroundLayer(), new GalaxyLayer(),
   ];
 }

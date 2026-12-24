@@ -9,6 +9,7 @@
  * Assumed: that the arms are regular spirals on the far side, and every single point drawn here.
  */
 import { SUN_TO_GALACTIC_CENTRE_LY } from '../galaxy-frame';
+import { S } from '../strings';
 import type { Vec3 } from '../../core/types';
 
 export const SUN_RADIUS = SUN_TO_GALACTIC_CENTRE_LY / 1000;
@@ -37,14 +38,14 @@ const arm = (name: string, radiusAtSun: number, weight: number, labelAngle: numb
 });
 
 export const ARMS: readonly Arm[] = [
-  arm('Scutum–Centaurus Arm', 17.2, 1.25, -0.95),
-  arm('Sagittarius–Carina Arm', 22.8, 0.8, -1.35),
-  arm('Perseus Arm', 32.6, 1.2, 0.75),
-  arm('Norma–Outer Arm', 44, 0.75, 1.5),
+  arm(S.arms.scutum, 17.2, 1.25, -0.95),
+  arm(S.arms.sagittarius, 22.8, 0.8, -1.35),
+  arm(S.arms.perseus, 32.6, 1.2, 0.75),
+  arm(S.arms.norma, 44, 0.75, 1.5),
 ];
 /** The short arm we live in, between Sagittarius and Perseus. */
 export const ORION_SPUR: Arm = {
-  name: 'Orion Spur', radiusAtSun: 27.1, from: -0.75, to: 0.5, weight: 0.16, labelAngle: -0.5,
+  name: S.arms.orion, radiusAtSun: 27.1, from: -0.75, to: 0.5, weight: 0.16, labelAngle: -0.5,
 };
 
 export const armRadius = ({ radiusAtSun }: Arm, angle: number): number => radiusAtSun * Math.exp(-angle * TAN_PITCH);

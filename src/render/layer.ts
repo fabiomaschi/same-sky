@@ -32,6 +32,8 @@ export interface Label {
   offset?: [number, number];
   /** Which part of the text sits on the anchor. Default 'left'. */
   align?: 'left' | 'center';
+  /** Hipparcos number: clicking the label selects this star. */
+  star?: number;
 }
 
 /**
