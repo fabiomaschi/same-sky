@@ -28,16 +28,21 @@ export interface Label {
   /** Higher wins when labels collide. Bodies ~100, cardinal points ~90, constellations ~40, stars ~10. */
   priority: number;
   sizePx?: number;
-  /** Shift from the anchor, px. Default: just right of it. */
+  /** Shift from the anchor, px. Default: just right of it, or none when centred. */
   offset?: [number, number];
+  /** Which part of the text sits on the anchor. Default 'left'. */
+  align?: 'left' | 'center';
 }
 
 /**
  * Extension point: implement this and register it in the engine to draw something new.
+ * Set renderOrder from RENDER_ORDER in order.ts when drawing order matters.
  * update() runs once per pane and per frame. Set object.visible = false when not applicable.
  */
 export interface SceneLayer {
   readonly object: Object3D;
+  /** Resolves when textures and catalogues are loaded. View3D.ready waits for it. */
+  readonly ready?: Promise<void>;
   update(ctx: FrameContext): void;
   labels?(ctx: FrameContext): Label[];
   dispose?(): void;

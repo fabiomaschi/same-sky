@@ -1,13 +1,5 @@
-import type { Store } from '../core/store';
-import type { Viewpoint } from '../core/types';
-
-/** STUB, to be replaced by the real engine. */
-export class View3D {
-  readonly ready: Promise<void> = Promise.resolve();
-  constructor(_host: HTMLElement, private store: Store) {}
-  render(): void {}
-  async flyTo(view: Viewpoint, opts: { pane?: number; ms?: number } = {}): Promise<void> {
-    this.store.setView(view, opts.pane);
-  }
-  dispose(): void {}
-}
+export { View3D } from './view3d';
+export { paneRects, type PaneRect } from './panes';
+export { cameraPose, lookAngles, LIMITS, type LookAngles, type Pose } from './camera';
+export { portraitOf } from './navigate';
+export type { FrameContext, Label, SceneLayer } from './layer';
