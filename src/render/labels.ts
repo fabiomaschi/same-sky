@@ -30,6 +30,7 @@ export interface PlacedLabel { text: string; star?: number; pane: number; x: num
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const DEFAULT_SIZE = 12;
+const MIN_SIZE = 8;
 export const RING_PX = 11;
 /** Labels that are already shown win ties, which stops flicker while things move. */
 const LOYALTY = 1;
@@ -121,7 +122,9 @@ export class LabelOverlay {
     for (const { l } of sorted) {
       const at = project(projection, l.direction);
       if (!at || at[0] < rect.x || at[1] < rect.y || at[0] > rect.x + rect.width || at[1] > rect.y + rect.height) continue;
-      const size = l.sizePx ?? DEFAULT_SIZE;
+      const wanted = l.sizePx ?? DEFAULT_SIZE;
+      // A long note in a narrow pane gets smaller letters rather than cut-off ones.
+      const size = Math.max(MIN_SIZE, Math.min(wanted, wanted * (rect.width - 8) / this.measure(l.text, wanted)));
       const width = this.measure(l.text, size), height = size * 1.25;
       const centered = l.align === 'center';
       const [dx, dy] = l.offset ?? [centered ? 0 : 9, 0];

@@ -18,8 +18,9 @@ describe('speed steps', () => {
   it('handles rates set by a tour', () => {
     expect(SPEEDS[nearestSpeed(4000)]).toBe(3600);
     expect(speedLabel(-3600)).toBe('1 hour per second');
-    expect(speedLabel(7200)).toBe('2 h per second');
-    expect(speedLabel(43_200)).toBe('12 h per second');
+    expect(speedLabel(7200)).toBe('2 h/s');
+    expect(speedLabel(43_200)).toBe('12 h/s');
+    expect(speedLabel(1.6 * 604_800)).toBe('1.6 week/s');
   });
 });
 

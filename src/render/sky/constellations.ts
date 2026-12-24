@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import type { Constellation } from '../../data';
+import { language } from '../../core/i18n';
 import { DEG, add, angleBetweenDeg, dot, normalize, scale } from '../../core/vec';
 import type { Vec3 } from '../../core/types';
 import type { Highlight } from '../highlight';
@@ -56,8 +57,10 @@ export class ConstellationLayer implements SceneLayer {
     return this.constellations
       .filter((c) => (named || c.id === this.highlight.id) && dot(c.center, forward) > minDot && isAboveGround(c.center, ctx))
       .map((c) => {
-        const both = c.localName !== c.name && (ctx.camera.fov < 50 || c.id === this.highlight.id);
-        const text = both ? `${c.name} (${c.localName})` : c.name;
+        // English speakers use the Latin names, French speakers their own.
+        const [usual, other] = language === 'fr' ? [c.localName, c.name] : [c.name, c.localName];
+        const both = usual !== other && (ctx.camera.fov < 50 || c.id === this.highlight.id);
+        const text = both ? `${usual} (${other})` : usual;
         return {
           text, direction: c.center, align: 'center' as const,
           ...(c.id === this.highlight.id ? { color: '#ffffff', priority: 110, sizePx: 15 } : { color: '#86a0d0', priority: 40, sizePx: 12 }),
