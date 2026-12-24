@@ -226,6 +226,8 @@ export interface TourStep {
   panes?: Pane[];
   layers?: Partial<Layers>;
   bodyScale?: number;
+  /** IAU id of a constellation to point at, such as "Ori". Only for this step. */
+  highlight?: string;
   /** Camera transition length; 0 = cut. Default 1500. */
   transitionMs?: number;
 }
