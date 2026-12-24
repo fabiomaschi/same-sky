@@ -251,10 +251,10 @@ function sunlightSection(ctx: UiContext): Section {
         const real = light.map(({ wattsPerM2 }) => wattsPerM2);
         chart.setData({ ...frame, values: { real, circle: light.map(({ wattsPerM2, distanceFactor }) => wattsPerM2 / distanceFactor) } },
           (ms) => formatDate(ms, zone, { day: 'numeric', month: 'long', year: 'numeric' }));
-        const least = Math.min(...real), most = Math.max(...real);
+        const least = Math.min(...real), most = Math.max(...real), nearEquator = Math.abs(spot.latDeg) < 10;
         setText(title, S.numbers.sunlight.title(spot.name));
-        setText(finding, least < 1 ? S.numbers.sunlight.polar : S.numbers.sunlight.times(formatDecimal(most / least, 1)));
-        setText(effect, S.numbers.sunlight.effect[Math.abs(spot.latDeg) < 10 ? 'equator' : spot.latDeg > 0 ? 'north' : 'south']);
+        setText(finding, least < 1 ? S.numbers.sunlight.polar : S.numbers.sunlight[nearEquator ? 'timesEquator' : 'times'](formatDecimal(most / least, 1)));
+        setText(effect, S.numbers.sunlight.effect[nearEquator ? 'equator' : spot.latDeg > 0 ? 'north' : 'south']);
       }
       chart.setNow(dayOfYear(state.timeMs, zone) - 1);
       const now = sunlight(spot.latDeg, state.timeMs);

@@ -19,6 +19,7 @@ import {
   ATHENS, CAIRO, CAPE_TOWN, LIBREVILLE, LUXOR, MAR_DEL_PLATA, NAIROBI, NEW_DELHI, NORTH_POLE, PARIS, SYDNEY,
 } from '../../src/tours/content/views';
 import { resolveStep } from '../../src/tours/resolve';
+import { tideMeans } from '../../src/ui/numbers';
 import { fetchFromDisk } from '../data/public-fetch';
 
 let stars: StarCatalog;
@@ -555,7 +556,6 @@ describe('star-distances', () => {
 
 describe('tides', () => {
   const at = (title: string) => step('tides', title);
-  const moonKm = (t: number) => orbitState('moon', t).distanceKm;
 
   test('half a metre of water for the Moon alone', () => {
     // Equilibrium tide between the highest and the lowest water: 3/2 · mass ratio · radius · (radius / distance)³.
@@ -604,21 +604,10 @@ describe('tides', () => {
     expect(Math.abs(orbitState('moon', endMs).farthest.ms - endMs)).toBeLessThan(HOUR_MS);
   });
 
-  test('the measured numbers of Boston', () => {
-    // The sea answers late: 1.5 days fits this harbour best.
-    const LAG_MS = 1.5 * DAY_MS;
-    const mean = (wanted: (causeMs: number) => boolean): number => {
-      const ranges = boston.days.filter((d) => d.rangeM !== null && wanted(d.ms - LAG_MS)).map((d) => d.rangeM!);
-      expect(ranges.length).toBeGreaterThan(40);
-      return ranges.reduce((sum, r) => sum + r) / ranges.length;
-    };
-    /** Degrees away from a line (0) or a right angle (90) between Moon and Sun. */
-    const offLine = (t: number) => { const a = moonPhase(t).angleDeg % 180; return Math.min(a, 180 - a); };
+  test('the measured numbers of Boston, the same as in the panel with the real numbers', () => {
     expect(boston.days.length).toBe(365);
-    expect(Math.abs(mean((t) => offLine(t) < 15) - 3.15)).toBeLessThan(0.03);
-    expect(Math.abs(mean((t) => offLine(t) > 75) - 2.41)).toBeLessThan(0.03);
-    expect(Math.abs(mean((t) => moonKm(t) < 368_000) - 3.48)).toBeLessThan(0.03);
-    expect(Math.abs(mean((t) => moonKm(t) > 401_000) - 2.41)).toBeLessThan(0.03);
+    const { spring, neap, near, far } = tideMeans(boston);
+    expect([spring, neap, near, far].map((metres) => metres.toFixed(2))).toEqual(['3.12', '2.44', '3.47', '2.45']);
   });
 
   test('2 August 2027: New Moon, nearest Moon and eclipse on one day', () => {

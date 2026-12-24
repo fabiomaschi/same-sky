@@ -1,4 +1,5 @@
 /** Everything written into the scene. Names of bodies, places, stars and constellations come with their data. */
+import { inPlace } from '../core/english';
 import type { OrbitingBody } from '../astro';
 import { a, de } from '../core/french';
 import { dateText, locale, pick } from '../core/i18n';
@@ -50,7 +51,7 @@ const en = {
 
   horizonOf: (place: string): string => `Horizon of ${place}`,
   horizonFromBelow: (place: string): string => `Horizon of ${place}, from below`,
-  upIn: (place: string): string => `Up in ${place}`,
+  upIn: (place: string): string => `Up ${inPlace(place)}`,
   symbolicEarth: 'Earth (not to scale)',
   lightYears: (ly: number): string => `${digits(ly)} light ${ly === 1 ? 'year' : 'years'}`,
   axisNorth: 'Earth’s axis, north',

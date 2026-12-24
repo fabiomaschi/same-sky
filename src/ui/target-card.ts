@@ -27,6 +27,9 @@ const FIGURE_COLOR = '#b0bace';
 /** Closer to the axis of the Earth than this, a bright star shows where the sky turns. Only Polaris does, and only in our times. */
 const NEAR_AXIS_DEG = 1.5, POLE_STAR_MAGNITUDE = 3;
 
+/** Fast enough to see the sky turn, slow enough for the short nights of June. */
+const CIRCLING_RATE = 1200;
+
 /** Room for the open card without covering what it is about. */
 const roomy = matchMedia('(min-width: 701px) and (min-height: 621px)');
 
@@ -64,18 +67,22 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
     }),
   });
 
+  /** On a small screen the open card would hide what the button shows. */
+  const makeRoom = (): void => { if (!roomy.matches) card.setExpanded(false); };
   const axisButton = h('button', { type: 'button', class: 'button' }, {
     click: () => {
       const state = ctx.store.get();
       void ctx.view.flyTo(axisView(homeOf(state), paneTime(state)));
+      makeRoom();
     },
   }, S.star.axis);
   const circleButton = h('button', { type: 'button', class: 'button' }, {
     click: onTarget(({ sky }) => {
       const state = ctx.store.get(), place = homeOf(state);
-      ctx.store.set({ timeMs: clampTime(nextGoodView(sky.direction, place, state.timeMs) ?? state.timeMs), playing: false });
+      ctx.store.set({ timeMs: clampTime(nextGoodView(sky.direction, place, state.timeMs) ?? state.timeMs), playing: true, rate: CIRCLING_RATE });
       ctx.store.setLayers({ starTrails: true });
       finder.lookFromGround(sky);
+      makeRoom();
     }),
   }, S.star.circle);
   const axisActions = h('div', { class: 'info-actions' }, {}, axisButton, circleButton);
@@ -125,11 +132,12 @@ export function createTargetCard(ctx: UiContext, onOpen: (open: boolean) => void
     }
 
     if (target.type === 'star') {
-      setText(kind, starKind(target, stars, ctx));
+      setText(kind, [target.pattern && S.star.partOf(target.pattern), starKind(target, stars, ctx)].filter(Boolean).join(' · '));
       facts.set([...here, ...starFacts(target.index, stars, timeMs)]);
       setText(story, '');
     } else {
-      setText(kind, target.constellation.name === target.name ? S.star.constellation : S.star.constellationNamed(target.constellation.name));
+      const what = target.constellation.name === target.name ? S.star.constellation : S.star.constellationNamed(target.constellation.name);
+      setText(kind, [target.pattern && S.star.contains(target.pattern), what].filter(Boolean).join(' · '));
       facts.set(here);
       setText(story, figureStory(target, stars));
       setText(brightest, S.star.brightest(finder.starTarget(stars, brightestOf(target)).name));

@@ -82,8 +82,11 @@ const MAX_DAYS_PER_SECOND = 2.5;
  */
 export function stepsWholeDays({ rate, panes, layers }: Readonly<SimState>): boolean {
   return Math.abs(rate) > MAX_DAYS_PER_SECOND * 86_400 && panes.some(({ view, layers: own }) =>
-    view.kind === 'stars' || view.kind === 'surface' && view.body === 'earth' && (own?.atmosphere ?? layers.atmosphere));
+    view.kind === 'stars' || isCloseToEarth(view) || view.kind === 'surface' && view.body === 'earth' && (own?.atmosphere ?? layers.atmosphere));
 }
+
+/** Close enough for the turning Earth to fill much of the picture: at such speeds its clouds and continents flicker. */
+const isCloseToEarth = (view: Viewpoint): boolean => view.kind === 'orbit' && view.target === 'earth' && view.distanceKm < 100_000;
 
 /** The moment that a pane shows. */
 export const paneTime = ({ timeMs, panes, activePane }: Readonly<SimState>, index = activePane): number =>

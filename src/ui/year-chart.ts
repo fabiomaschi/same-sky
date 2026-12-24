@@ -66,7 +66,7 @@ export function createYearChart(options: YearChartOptions) {
     pointerleave: () => { hover(null); },
     click: (event) => { pick(indexAt(event)); },
     keydown: (event) => {
-      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -30, PageUp: 30 }[event.key];
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -30, PageUp: 30, Home: -Infinity, End: Infinity }[event.key];
       if (step === undefined) return;
       event.preventDefault();
       event.stopPropagation();

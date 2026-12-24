@@ -14,14 +14,15 @@ type Match = SkyMatch | { type: 'body'; label: string; detail: string; body: Bod
 
 const SHOWN = 8;
 
+const ARTICLE = /^(the|le|la) /;
 /** "the Moon", "Lune": the name in every language, without its article. */
 const BODY_KEYS = new Map(BODY_IDS.map((body) => [body, [
   fold(BODIES[body].name),
-  ...(Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[]).map((language) => fold(TEXTS[language].theBody[body]).replace(/^(the|le|la) /, '')),
+  ...(Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[]).map((language) => fold(TEXTS[language].theBody[body]).replace(ARTICLE, '')),
 ]]));
 
 export function searchBodies(query: string): Match[] {
-  const wanted = fold(query);
+  const wanted = fold(query).replace(ARTICLE, '');
   return wanted === '' ? [] : BODY_IDS
     .filter((body) => BODY_KEYS.get(body)!.some((key) => key.startsWith(wanted)))
     .map((body) => ({ type: 'body', body, label: BODIES[body].name, detail: S.find.inSolarSystem }));
@@ -34,8 +35,8 @@ async function search(query: string): Promise<Match[]> {
 export function createFindPanel(ctx: UiContext, onGo: () => void): Panel & { focus(): void } {
   const go = (match: Match): void => {
     if (match.type === 'body') ctx.finder.goToBody(match.body);
-    else if (match.type === 'star') ctx.finder.goToStar(match.index);
-    else ctx.finder.goToConstellation(match.id);
+    else if (match.type === 'star') ctx.finder.goToStar(match.index, match.pattern);
+    else ctx.finder.goToConstellation(match.id, match.pattern);
     onGo();
   };
   const box = createCombobox<Match>({

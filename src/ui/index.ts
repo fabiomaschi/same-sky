@@ -97,7 +97,7 @@ export function mountUI(root: HTMLElement, deps: { store: Store; view: View3D; p
   const openFind = (): void => { panels.open('find'); find.focus(); };
   bindShortcuts(ctx, { panels, find: openFind, openHelp: help.open, dismissWelcome: () => { welcome?.dismiss(); } });
   player.subscribe(() => {
-    if (!player.current) return;
+    if (!player.current) { ctx.finder.restoreHighlight(); return; }
     panels.close();
     welcome?.dismiss();
   });

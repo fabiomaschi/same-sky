@@ -49,8 +49,8 @@ export const sameStars: Tour = {
     {
       title: t({ en: 'A flat plane without end', fr: 'Un plan plat et sans fin' }),
       text: t({
-        en: 'Now look from the side. The horizon of Paris is a **flat plane that never ends**. It touches the Earth under your feet and cuts all the stars into two halves.\n\nWherever you stand on Earth, you have such a plane. You see what is above it: 180 degrees of sky, from one side to the other. Half of the stars, and never more at once.',
-        fr: 'Regardons maintenant de côté. L’horizon de Paris est un **plan plat qui ne finit jamais**. Il touche la Terre sous vos pieds et coupe toutes les étoiles en deux moitiés.\n\nOù que vous soyez sur la Terre, vous avez un tel plan. Vous voyez ce qui est au-dessus : 180 degrés de ciel, d’un bord à l’autre. La moitié des étoiles, jamais plus à la fois.',
+        en: 'Now look from the side. The horizon of Paris is a **flat plane that never ends**. It touches the Earth under your feet (we draw the Earth far too big here) and cuts all the stars into two halves.\n\nWherever you stand on Earth, you have such a plane. You see what is above it: 180 degrees of sky, from one side to the other. Half of the stars, and never more at once.',
+        fr: 'Regardons maintenant de côté. L’horizon de Paris est un **plan plat qui ne finit jamais**. Il touche la Terre sous vos pieds (nous la dessinons ici beaucoup trop grande) et coupe toutes les étoiles en deux moitiés.\n\nOù que vous soyez sur la Terre, vous avez un tel plan. Vous voyez ce qui est au-dessus : 180 degrés de ciel, d’un bord à l’autre. La moitié des étoiles, jamais plus à la fois.',
       }),
       panes: [{ id: 'main', title: t({ en: 'The horizon of Paris, from the side', fr: 'L’horizon de Paris, vu de côté' }), view: starsAround(PARIS, { frame: 'horizon', azimuthDeg: 332, elevationDeg: 2 }) }],
       transitionMs: 3000,

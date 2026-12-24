@@ -39,7 +39,8 @@ export function aimAt(view: Viewpoint, target: SkyTarget, timeMs: number, aspect
 
 function aimFromGround({ track: _released, ...view }: SurfaceView, target: SkyTarget, timeMs: number, aspect: number): SurfaceView {
   const { azDeg, altDeg } = azAlt(target.direction, view, timeMs, view.body);
-  const across = fieldFor(target);
+  // What is under the ground needs some landscape around it, or there would be only empty sky.
+  const across = altDeg < 0 ? Math.max(fieldFor(target), 50) : fieldFor(target);
   // Wide views from the ground measure their field of view from top to bottom, even in a tall window.
   const fovDeg = aspect >= 1 || across < 20 ? across : limit(2 * Math.atan(Math.tan(across / 2 * DEG) / aspect) / DEG, across, 100);
   // Below the horizon: face the point of the horizon it is closest to, with the ground that hides it.

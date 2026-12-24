@@ -3,8 +3,11 @@ import { loadConstellations, type Constellation } from './constellations';
 import { foldName } from './fold';
 import { DISTANCE_QUALITY, GREEK, loadStars, starIndexByHip, starName, starNamesInAllLanguages, type StarCatalog } from './stars';
 
-/** `label` is what was found, `detail` one short line about it. Both are in the current language. */
-export type SkyMatch = { label: string; detail: string } & (
+/**
+ * `label` is what was found, `detail` one short line about it, `pattern` the name of a star pattern that is not what it
+ * leads to: the Pleiades for Alcyone, the Big Dipper for the Great Bear. All in the current language.
+ */
+export type SkyMatch = { label: string; detail: string; pattern?: string } & (
   | { type: 'star'; index: number; hip: number }
   | { type: 'constellation'; id: string }
 );
@@ -123,11 +126,11 @@ function buildIndex(stars: StarCatalog, constellations: Constellation[]): Entry[
     if (typeof target === 'string') {
       const { id, localName } = byId.get(target)!;
       const where = detail ? pick(detail) : t({ en: `Part of ${localName}`, fr: `Dans la constellation « ${localName} »` });
-      return { match: { type: 'constellation', id, label, detail: where }, keys, weight };
+      return { match: { type: 'constellation', id, label, detail: where, pattern: label }, keys, weight };
     }
     const star = starIndexByHip(stars, target);
     return {
-      match: { type: 'star', index: star, hip: target, label, detail: detail ? pick(detail) : starName(stars, star) },
+      match: { type: 'star', index: star, hip: target, label, detail: detail ? pick(detail) : starName(stars, star), ...(detail && { pattern: label }) },
       keys, weight,
     };
   });

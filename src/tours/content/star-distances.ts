@@ -86,8 +86,8 @@ export const starDistances: Tour = {
     {
       title: t({ en: 'One plane through the galaxy', fr: 'Un plan à travers la galaxie' }),
       text: t({
-        en: 'Remember that the horizon never ends? The plane of **Paris** cuts through the entire Milky Way. Everything on one side of it is above the ground in Paris, everything on the other side is below.\n\nThe Earth turns, and once a day this plane sweeps through the whole galaxy.',
-        fr: 'Vous vous souvenez que l’horizon ne finit jamais ? Le plan de **Paris** coupe toute la Voie lactée. Tout ce qui est d’un côté se trouve au-dessus du sol à Paris, tout le reste est en dessous.\n\nLa Terre tourne, et une fois par jour, ce plan balaie la galaxie entière.',
+        en: 'Remember that the horizon never ends? The plane of **Paris** cuts through the entire Milky Way. Everything on one side of it is above the ground in Paris, everything on the other side is below.\n\nThe Earth turns, and once a day this plane swings around through the galaxy.',
+        fr: 'Vous vous souvenez que l’horizon ne finit jamais ? Le plan de **Paris** coupe toute la Voie lactée. Tout ce qui est d’un côté se trouve au-dessus du sol à Paris, tout le reste est en dessous.\n\nLa Terre tourne, et une fois par jour, ce plan fait un tour à travers la galaxie.',
       }),
       time: '2027-01-08T21:30:00Z',
       rate: 1.6 * HOUR,

@@ -4,7 +4,7 @@ import { DISTANCE_QUALITY } from '../data';
 /** Surface of the Sun, rounded: 5,772 K. */
 export const SUN_CELSIUS = 5500;
 /** Bluer than this, the colour says little about the temperature: a small difference means thousands of degrees. */
-const BLUEST = -0.2;
+const BLUEST = -0.1;
 
 /** Two significant digits. */
 const rounded = (value: number, digits = 2): number => Number(value.toPrecision(digits));

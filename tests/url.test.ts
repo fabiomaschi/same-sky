@@ -99,7 +99,9 @@ describe('the clock', () => {
 
   it('flows smoothly where nothing flashes', () => {
     const fast = { ...defaultState(), rate: 604_800 };
-    expect(stepsWholeDays(fast)).toBe(false); // seen from space
+    expect(stepsWholeDays(fast)).toBe(true); // so close, the spinning Earth would flicker
+    const moonAndEarth = { ...fast.panes[0]!.view, distanceKm: 1_150_000 };
+    expect(stepsWholeDays({ ...fast, ...withView(moonAndEarth) } as typeof fast)).toBe(false);
     const ground = { ...fast, panes: [{ id: 'main', view: zurich }] };
     expect(stepsWholeDays(ground)).toBe(true);
     expect(stepsWholeDays({ ...fast, ...withView(views.find((view) => view.kind === 'stars')) } as typeof fast)).toBe(true); // the horizon would whirl

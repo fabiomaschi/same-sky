@@ -97,8 +97,8 @@ export const tides: Tour = {
     {
       title: t({ en: 'What the sea really does', fr: 'Ce que fait vraiment la mer' }),
       text: t({
-        en: 'We checked with one year of measurements from the harbour of **Boston** in America. Near New and Full Moon, the sea rose by 3.15 metres on average, near the half Moons by only 2.41.\n\nBut with a near Moon it was 3.48 metres, and with a far Moon 2.41. So in Boston, the distance counts even **more** than the phase! On the Atlantic coast of Europe, it is the other way round.',
-        fr: 'Vérifions avec un an de mesures dans le port de **Boston**, en Amérique. Vers la nouvelle et la pleine lune, la mer montait en moyenne de 3,15 mètres, et de 2,41 mètres seulement vers les demi-lunes.\n\nMais avec une Lune proche, c’était 3,48 mètres, et avec une Lune lointaine 2,41. À Boston, la distance compte donc encore **plus** que la phase ! Sur la côte atlantique de l’Europe, c’est l’inverse.',
+        en: 'We checked with one year of measurements from the harbour of **Boston** in America. Near New and Full Moon, the sea rose by 3.12 metres on average, near the half Moons by only 2.44.\n\nBut with a near Moon it was 3.47 metres, and with a far Moon 2.45. So in Boston, the distance counts even **more** than the phase! On the Atlantic coast of Europe, it is the other way round.',
+        fr: 'Vérifions avec un an de mesures dans le port de **Boston**, en Amérique. Vers la nouvelle et la pleine lune, la mer montait en moyenne de 3,12 mètres, et de 2,44 mètres seulement vers les demi-lunes.\n\nMais avec une Lune proche, c’était 3,47 mètres, et avec une Lune lointaine 2,45. À Boston, la distance compte donc encore **plus** que la phase ! Sur la côte atlantique de l’Europe, c’est l’inverse.',
       }),
       playing: false,
     },

@@ -1,4 +1,5 @@
 /** The interface in English, and the model for every other language: see strings.ts. */
+import { inPlace } from '../core/english';
 import type { MoonPhaseName } from '../astro';
 import type { BodyId, Layers } from '../core/types';
 
@@ -303,13 +304,13 @@ export const en = {
     inConstellation: (designation: string, constellation: string) =>
       (designation ? `${designation}, in the constellation ${constellation}` : `Star in the constellation ${constellation}`),
     visibility: {
-      always: (place: string) => `It never sets in ${place}: it is up day and night, all year round.`,
+      always: (place: string) => `It never sets ${inPlace(place)}: it is up day and night, all year round.`,
       'rises-and-sets': (place: string) => `In ${place} it rises and sets, like the Sun.`,
       partly: (place: string) => `In ${place} a part of it never comes above the horizon.`,
       never: (place: string) => `It can never be seen from ${place}: it always stays below the horizon.`,
     },
-    fromPlace: (position: string, place: string) => `${position} in ${place}`,
-    nowIn: (place: string) => `Now in ${place}`,
+    fromPlace: (position: string, place: string) => `${position} ${inPlace(place)}`,
+    nowIn: (place: string) => `Now ${inPlace(place)}`,
     hiddenByDay: (position: string) => `${position}, but hidden by daylight`,
     nextRise: 'Rises', nextSet: 'Sets',
     where: 'Seen from',
@@ -351,6 +352,7 @@ export const en = {
     wait: 'Go to a night when it is up',
     neverDark: 'It is only up in daylight or in the bright summer nights there.',
     amongStars: 'Show it among the stars',
+    partOf: (pattern: string) => `Part of: ${pattern}`, contains: (pattern: string) => `Contains: ${pattern}`,
     axis: 'See the Earth’s axis', circle: 'Watch the sky turn around it',
     axisStory: (degrees: string) => `The axis of the Earth points almost exactly at this star, only ${degrees} beside it. So it hardly moves, while all the others turn around it.`,
     axisHeight: (degrees: string) => `Its height above your horizon is about your latitude: ${degrees} here.`,
@@ -364,21 +366,21 @@ export const en = {
     enterHint: 'See this sky from outside: which stars are up here, and which are below the ground (O)',
     up: (n: number, count: string, place: string) => `${count} ${n === 1 ? 'star is' : 'stars are'} above ${place} now`,
     below: (n: number, count: string) => `${count} ${n === 1 ? 'is' : 'are'} under your feet`,
-    always: (_n: number, count: string, place: string) => `${count} never set in ${place}`,
+    always: (_n: number, count: string, place: string) => `${count} never set ${inPlace(place)}`,
     sometimes: (_n: number, count: string) => `${count} rise and set`,
     never: (_n: number, count: string) => `${count} never come up there`,
-    daytime: (place: string) => `It is daytime in ${place}: these stars are up, but the blue sky hides them.`,
+    daytime: (place: string) => `It is daytime ${inPlace(place)}: these stars are up, but the blue sky hides them.`,
     turn: 'Let the Earth turn', stop: 'Stop the Earth',
-    stand: (place: string) => `Stand in ${place}`,
+    stand: (place: string) => `Stand ${inPlace(place)}`,
     colorBy: 'Colours',
     now: 'Up now', nowHint: 'Stars above and below the horizon at this moment',
     night: 'One night', nightHint: 'What you can see from dusk to dawn on this date, and what is only up while it is bright',
     /** An empty share leaves only the meaning of the colour. */
     seen: (share: string) => (share ? `${share} of the sky: seen during this night` : 'Seen during one night'),
     byDay: (share: string) => (share ? `${share}: only up while it is bright` : 'Only up while it is bright'),
-    notHere: (share: string, place: string) => `${share ? `${share}: never comes` : 'Never comes'} up in ${place}`,
-    darkFor: (place: string, hours: number, minutes: number) => `This night is dark for ${hours} h${minutes ? ` ${minutes} min` : ''} in ${place}.`,
-    neverDark: (place: string) => `At this time of the year it never gets really dark in ${place}.`,
+    notHere: (share: string, place: string) => `${share ? `${share}: never comes` : 'Never comes'} up ${inPlace(place)}`,
+    darkFor: (place: string, hours: number, minutes: number) => `This night is dark for ${hours} h${minutes ? ` ${minutes} min` : ''} ${inPlace(place)}.`,
+    neverDark: (place: string) => `At this time of the year it never gets really dark ${inPlace(place)}.`,
     nightTitle: (date: string, share: string) => `${date}: ${share} of the sky`,
     nightTitleBright: (date: string) => `${date}: never dark`,
     year: 'Let a year pass', stopYear: 'Stop here',
@@ -471,16 +473,17 @@ export const en = {
         + 'Measurements: NOAA.',
     },
     sunlight: {
-      title: (place: string) => `Sunlight in ${place} over the year`,
+      title: (place: string) => `Sunlight ${inPlace(place)} over the year`,
       chart: 'Sunlight over the year',
       intro: 'Averaged over day and night, before it enters the air. The dashed line is what an Earth on a perfect circle would get.',
       real: 'Real orbit', circle: 'Perfect circle',
       times: (times: string) => `The sunniest day brings ${times} times as much sunlight as the darkest. That is the work of the leaning axis.`,
+      timesEquator: (times: string) => `The sunniest day brings only ${times} times as much sunlight as the darkest: there are hardly any seasons here.`,
       polar: 'In winter there is no sunlight at all for a while. That is the work of the leaning axis.',
       effect: {
         north: 'The distance adds or takes only 3%, and works against the seasons here: the Earth is nearest to the Sun in January, in winter.',
         south: 'The distance adds or takes only 3%, and works with the seasons here: the Earth is nearest to the Sun in January, in summer.',
-        equator: 'The distance adds or takes only 3%: the Earth is nearest to the Sun in January and farthest in July.',
+        equator: 'The distance adds or takes only 3%, but so close to the equator that matters about as much as the leaning axis.',
       },
       day: 'Length of the day', hours: (hours: string) => `${hours} hours`,
       noon: 'Height of the Sun at noon', byDistance: 'Because of the distance',
