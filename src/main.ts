@@ -1,6 +1,8 @@
 import './style.css';
+import { BODIES } from './astro';
 import { APP_NAME } from './core/config';
 import { defaultState, Store } from './core/store';
+import { BODY_IDS, type BodyId } from './core/types';
 import { decodeState } from './core/url';
 import { View3D } from './render';
 import { TourPlayer } from './tours';
@@ -8,16 +10,19 @@ import { mountUI } from './ui';
 
 document.title = APP_NAME;
 
+const root = document.querySelector<HTMLElement>('#ui')!;
+const radiiKm = Object.fromEntries(BODY_IDS.map((id) => [id, BODIES[id].radiusKm])) as Record<BodyId, number>;
+
 const base = defaultState();
-const shared = decodeState(location.hash);
+const shared = decodeState(location.hash, radiiKm);
 const store = new Store({ ...base, ...shared, layers: { ...base.layers, ...shared?.layers } });
-const view = new View3D(document.querySelector<HTMLElement>('#view')!, store);
+const view = createView();
 const player = new TourPlayer(store, view);
-mountUI(document.querySelector<HTMLElement>('#ui')!, { store, view, player });
+mountUI(root, { store, view, player });
 
 // Opening a shared link in a tab that already runs the app only changes the hash.
 addEventListener('hashchange', () => {
-  const link = decodeState(location.hash);
+  const link = decodeState(location.hash, radiiKm);
   if (!link) return;
   player.stop();
   store.set({ ...link, layers: { ...base.layers, ...link.layers } });
@@ -25,13 +30,36 @@ addEventListener('hashchange', () => {
 
 let last = performance.now();
 function frame(now: number): void {
+  requestAnimationFrame(frame); // first, so that one bad frame cannot stop the ones after it
   // Cap the step so a background tab does not jump ahead when it wakes up.
   store.tick(Math.min(now - last, 250));
   last = now;
   view.render();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+view.ready.catch((error: unknown) => {
+  console.error(error);
+  showProblem('Some of the sky could not be loaded. Please check your connection and reload the page.');
+});
+
+function createView(): View3D {
+  try {
+    return new View3D(document.querySelector<HTMLElement>('#view')!, store);
+  } catch (error) {
+    showProblem('This simulation needs 3D graphics (WebGL 2), which this browser does not offer. '
+      + 'Please update it, switch on hardware acceleration, or try another browser.');
+    throw error;
+  }
+}
+
+function showProblem(message: string): void {
+  const box = document.createElement('p');
+  box.className = 'problem';
+  box.setAttribute('role', 'alert');
+  box.textContent = message;
+  root.append(box);
+}
 
 /** Handy in the browser console, and used by scripts/shot.mjs. */
 declare global { interface Window { app: { store: Store; view: View3D; player: TourPlayer } } }

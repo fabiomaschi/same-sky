@@ -33,3 +33,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 body { background: var(--night); color: var(--ink); font: 15px/1.5 var(--sans); }
 #view { position: fixed; inset: 0; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
+
+/* Something essential is missing: shown by main.ts, even when the interface could not start. */
+.problem {
+  position: fixed; top: 50%; left: 50%; translate: -50% -50%; z-index: 100;
+  max-width: min(28rem, 90vw); margin: 0; padding: 1.25rem 1.5rem; border: 1px solid #ffd37a; border-radius: 6px;
+  background: #0b0e18; color: #e8ebf4; font-size: 1rem; pointer-events: auto;
+}

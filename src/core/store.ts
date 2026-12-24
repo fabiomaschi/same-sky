@@ -27,6 +27,8 @@ export type Listener = (state: Readonly<SimState>, previous: Readonly<SimState>)
 export class Store {
   private state: SimState;
   private listeners = new Set<Listener>();
+  /** Simulated time that has passed but is not on the clock yet. */
+  private owedMs = 0;
 
   constructor(initial: SimState = defaultState()) { this.state = initial; }
 
@@ -58,8 +60,25 @@ export class Store {
 
   /** Advance the clock by real elapsed milliseconds. */
   tick(elapsedMs: number): void {
-    if (this.state.playing) this.set({ timeMs: clampTime(this.state.timeMs + elapsedMs * this.state.rate) });
+    if (!this.state.playing) return;
+    this.owedMs += elapsedMs * this.state.rate;
+    // Under a daylight sky, very fast time would flash day and night many times a second, which can
+    // trigger seizures. Whole days keep the hour, and show how the sky changes over the year instead.
+    const step = stepsWholeDays(this.state) ? Math.trunc(this.owedMs / DAY_MS) * DAY_MS : this.owedMs;
+    if (step === 0) return;
+    this.owedMs -= step;
+    this.set({ timeMs: clampTime(this.state.timeMs + step) });
   }
+}
+
+const DAY_MS = 86_400_000;
+/** Three flashes per second is the accepted safety limit (WCAG 2.3.1). */
+const MAX_DAYS_PER_SECOND = 2.5;
+
+/** True when the clock advances in whole days, so that the sky does not flash. */
+export function stepsWholeDays({ rate, panes, layers }: Readonly<SimState>): boolean {
+  return Math.abs(rate) > MAX_DAYS_PER_SECOND * 86_400 && panes.some(({ view, layers: own }) =>
+    view.kind === 'surface' && view.body === 'earth' && (own?.atmosphere ?? layers.atmosphere));
 }
 
 /** The ephemeris stays trustworthy well beyond this; textures and star positions less so. */

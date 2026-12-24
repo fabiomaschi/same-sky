@@ -4,12 +4,8 @@
  * The searches use the engine's apparent positions (light time and aberration included) and agree
  * with NASA's tables to about 10 seconds.
  *
- * What is drawn uses geometric positions (see ephemeris.ts). Ignoring the 8 minutes sunlight needs to
- * reach us puts the Sun 20" further east, so in the 3D scene the Moon catches up with it slightly late:
- * the drawn eclipse peaks 34 to 46 seconds after `peakMs` (600 eclipses since 1950 checked), and the
- * shadow axis passes within 5 km of its true distance from the Earth's or Moon's centre. At `peakMs` itself
- * the drawn shadow is therefore some tens of km behind its true place, and on the ground totality is drawn
- * about 40 seconds after the times given here.
+ * The renderer corrects the Sun's place for aberration (src/render/apparent.ts), so drawn eclipses match these
+ * times within a few seconds. Geometry built directly from `bodyPosition` runs 34 to 46 seconds late.
  */
 import {
   GeoMoon, GeoVector, Body, Observer, SearchGlobalSolarEclipse, SearchLocalSolarEclipse, SearchLunarEclipse,
