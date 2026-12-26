@@ -1,4 +1,4 @@
-# Space Explorer
+# Same Sky
 
 An interactive 3D simulation of the Earth, the Moon, the Sun, the planets and the stars, in your browser.
 Stand in any city, on the Moon or out in space, move time forwards and backwards, and see why the sky looks the way
