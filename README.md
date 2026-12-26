@@ -4,6 +4,8 @@ An interactive 3D simulation of the Earth, the Moon, the Sun, the planets and th
 Stand in any city, on the Moon or out in space, move time forwards and backwards, and see why the sky looks the way
 it does.
 
+**[Open Same Sky](https://fabiomaschi.github.io/same-sky/)**: nothing to install, no account.
+
 ![Orion at the same moment over Paris, Libreville and Cape Town: upright, on its side, upside down](docs/images/same-stars.jpg)
 
 It began with a question at a family table: **do people in the north, at the equator and in the south see the same
