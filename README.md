@@ -8,8 +8,9 @@ it does.
 
 ![Orion at the same moment over Paris, Libreville and Cape Town: upright, on its side, upside down](docs/images/same-stars.jpg)
 
-It began with a question at a family table: **do people in the north, at the equator and in the south see the same
-stars?** The app lets you find out for yourself, and then explains it. It speaks English and French.
+It began with a question at a family table at Christmas: **do we see the same stars all year long, or do they change
+from month to month?** And is it the same in the north, at the equator and in the south? The app lets you find out for
+yourself, and then explains it. It speaks English and French.
 
 | Gold: the stars above the horizon of Paris. Blue: those hidden by the Earth | The same horizon, continued through the whole Milky Way |
 |---|---|
